@@ -246,3 +246,12 @@ boletim.qmd         boletim semanal (regenerado pelo redator)
   com 36 linhas malformadas (alguém gravou um JSON multilinha num `.jsonl`) e
   nenhum código jamais o leu. Foi removido com o log. Se um dia a trilha de
   execução voltar a fazer falta, ela deve ser escrita em R, como o resto.
+
+## Convenções comuns a todos os pipelines
+
+@CONVENCOES-COMUNS.md
+
+Esse arquivo é uma cópia sincronizada de
+https://github.com/jmagomez/convencoes-claude. Não edite a cópia daqui: a
+próxima sincronização a sobrescreve sem avisar. Mude a fonte, e o workflow
+"Sincronizar convenções" traz a mudança de volta.
