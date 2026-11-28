@@ -207,6 +207,17 @@ de `R$/US$` virar fórmula matemática.
 
 ---
 
+## Workflows
+
+| arquivo | o que faz | quando roda | escreve no repo |
+|---|---|---|---|
+| `ci.yml` | render do Quarto | push, pull request | não (`contents: read`) |
+| `boletim-semanal.yml` | gera o boletim e envia o e-mail com o HTML anexo | `0 10 * * 1` (07h BRT de segunda); manual | **sim** |
+| `sincronizar-convencoes.yml` | traz o `CONVENCOES-COMUNS.md` canônico | `17 8 * * 1`; manual | **sim** (via PR) |
+
+O relatório mensal do IPCA não tem workflow: ele é publicado no Posit Connect
+Cloud a partir do `relatorio_ipca.qmd`. Só o boletim semanal é automático.
+
 ## Estrutura
 
 ```
