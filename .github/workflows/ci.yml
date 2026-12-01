@@ -1,6 +1,6 @@
-# Substituir o .github/workflows/ci.yml do relatorio-ipca por este.
 # Renderiza o relatorio Quarto em cada PR/push, instalando os pacotes R
-# usados pela camada R/ (mesma receita do workflow semanal ja existente).
+# usados pela camada R/ com a mesma receita do workflow semanal
+# (R/instalar_pacotes.R).
 name: CI (Quarto render)
 
 on:
@@ -32,9 +32,16 @@ jobs:
           r-version: "release"
           use-public-rspm: true   # pacotes como binarios (rapido, sem compilar)
 
-      - name: Instala pacotes R
+      # Ver o comentário equivalente em boletim-semanal.yml (run #45).
+      - name: Bibliotecas de sistema para compilar pacotes R
         run: |
-          Rscript -e "pkgs <- c('rbcb','sidrar','dplyr','tidyr','lubridate','slider','ggplot2','scales','knitr','rmarkdown','kableExtra','ggiraph','testthat'); install.packages(pkgs); faltando <- setdiff(pkgs, rownames(installed.packages())); if (length(faltando) > 0) stop('Pacotes NAO instalados: ', paste(faltando, collapse=', '))"
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends \
+            libpng-dev libfreetype-dev libfontconfig-dev libharfbuzz-dev \
+            libfribidi-dev libcurl4-openssl-dev libssl-dev libxml2-dev
+
+      - name: Instala pacotes R
+        run: Rscript R/instalar_pacotes.R
 
       - uses: quarto-dev/quarto-actions/setup@v2
 
