@@ -1,13 +1,13 @@
 ---
 title: "Boletim Macro Semanal"
-subtitle: "Data de referência: 2026-11-23"
+subtitle: "Data de referência: 2026-11-30"
 format:
   html:
     theme: cosmo
     toc: true
     toc-depth: 2
     number-sections: false
-    self-contained: true
+    embed-resources: true
 lang: pt
 ---
 
@@ -15,12 +15,12 @@ lang: pt
 knitr::opts_chunk$set(echo = FALSE, warning = FALSE, message = FALSE)
 
 # Data de referência deste boletim
-data_ref_boletim <- "2026-11-23"
+data_ref_boletim <- "2026-11-30"
 
-# Cifrão: o _quarto.yml desliga tex_math_dollars, então "R$/US$" sai literal.
+# O _quarto.yml desliga tex_math_dollars, mas o boletim fica fora de `project: render:` e a opção nao chega aqui: escape o cifrao (R\$/US\$) no texto publicado.
 # NÃO redeclare `from:` neste YAML e NÃO edite o _quarto.yml.
 
-# Mensagem-padrão quando o valor é NA ou NULL: nunca imprimir "NA" no HTML.
+# Nunca imprimir "NA" no HTML: valor ausente vira a mensagem-padrão.
 fmt <- function(x, digits = 2, prefix = "", suffix = "") {
   if (is.null(x) || length(x) != 1 || is.na(x)) {
     return("indicador indisponível nesta semana")
@@ -29,15 +29,13 @@ fmt <- function(x, digits = 2, prefix = "", suffix = "") {
   paste0(prefix, valor, suffix)
 }
 
-# Datas mensais (IPCA, IBC-Br): mm/aaaa.
+# Datas mensais (IPCA, IBC-Br): mm/aaaa. Datas diárias (câmbio, Selic): dd/mm/aaaa.
 fmt_data <- function(x) {
   if (is.null(x) || length(x) != 1 || is.na(x)) {
     return("indicador indisponível nesta semana")
   }
   format(as.Date(x), "%m/%Y")
 }
-
-# Datas diárias (câmbio, Selic): dd/mm/aaaa.
 fmt_data_dia <- function(x) {
   if (is.null(x) || length(x) != 1 || is.na(x)) {
     return("indicador indisponível nesta semana")
@@ -46,7 +44,6 @@ fmt_data_dia <- function(x) {
 }
 
 # Gráficos e situação da meta contínua: as funções moram em R/, não aqui.
-# tratamento.R fornece calcular_acumulado_12m() e avaliar_meta_continua().
 source("R/tratamento.R")
 source("R/graficos_boletim.R")
 serie_ipca <- ler_serie_boletim("output/dados/ipca.csv")
@@ -62,7 +59,7 @@ if (!is.null(serie_ipca)) {
 
 dados <- read.csv("output/dados/resumo.csv", stringsAsFactors = FALSE)
 
-# Extrai a linha de um indicador; devolve NAs se ausente, para degradar sem erro.
+# Linha de um indicador; NAs se ausente, para degradar sem erro.
 extrai <- function(nome) {
   linha <- dados[dados$indicador == nome, ]
   if (nrow(linha) == 0) {
@@ -75,135 +72,20 @@ extrai <- function(nome) {
 }
 
 ipca   <- extrai("IPCA")
-# Chave de busca (lookup) casa com o CSV: cifrão CRU aqui, não vai ao HTML.
-cambio <- extrai("Cambio R$/US$")
+cambio <- extrai("Cambio R$/US$")  # chave de busca, casa com o CSV
 selic  <- extrai("Selic meta")
 ibc    <- extrai("IBC-Br")
 
-# Direção pelo sinal: devolve NA quando x é NA/NULL, para o texto tratar à parte.
 indisp <- function(x) is.null(x) || length(x) != 1 || is.na(x)
 dir_txt <- function(x, pos, neg, zero) {
-  if (indisp(x)) return(NA_character_)
-  if (x > 0) pos else if (x < 0) neg else zero
-}
-# "alta de 3,95%", "queda de 9,33%", "estabilidade (0,00%)" ou indisponível.
-mov_txt <- function(x) {
   if (indisp(x)) return("indicador indisponível nesta semana")
-  if (x == 0) return(paste0("estabilidade (", fmt(x, suffix = "%"), ")"))
-  paste0(dir_txt(x, "alta", "queda", ""), " de ", fmt(abs(x), suffix = "%"))
-}
-# Sentido comum a três variações (1 alta, -1 queda, 0 estável/misto/NA).
-sentido_comum <- function(a, b, c) {
-  s <- c(a, b, c)
-  if (any(vapply(s, indisp, logical(1)))) return(0)
-  if (all(s > 0)) 1 else if (all(s < 0)) -1 else 0
-}
-
-# Câmbio (R$/US$): descrição calculada de output/dados/cambio.csv, sem conjectura.
-# Base do mês = última cotação em ou antes da mesma data um mês atrás; saltos =
-# variações diárias de 4% ou mais (em módulo) dentro da janela base -> hoje.
-cambio_saltos_txt <- local({
-  vazio <- ""
-  s <- ler_serie_boletim("output/dados/cambio.csv")
-  if (is.null(s)) return(vazio)
-  s <- s[!is.na(s$valor), , drop = FALSE]
-  if (nrow(s) < 2) return(vazio)
-  fim <- max(s$data)
-  alvo <- seq(fim, by = "-1 month", length.out = 2)[2]
-  base <- s[s$data <= alvo, , drop = FALSE]
-  if (nrow(base) == 0) return(vazio)
-  base <- base[nrow(base), ]
-  s$var_dia <- c(NA_real_, 100 * (s$valor[-1] / s$valor[-nrow(s)] - 1))
-  saltos <- s[s$data > base$data & !is.na(s$var_dia) & abs(s$var_dia) >= 4, , drop = FALSE]
-  intervalo <- paste0(
-    "O intervalo vai de ", fmt(base$valor, prefix = "R\\$ "), " (", fmt_data_dia(base$data),
-    ") a ", fmt(s$valor[nrow(s)], prefix = "R\\$ "), " (", fmt_data_dia(fim), "). "
-  )
-  if (nrow(saltos) == 0) return(intervalo)
-  descr <- vapply(seq_len(nrow(saltos)), function(i) {
-    idx <- which(s$data == saltos$data[i])
-    paste0(
-      if (saltos$var_dia[i] > 0) "uma alta de " else "uma queda de ",
-      fmt(abs(saltos$var_dia[i]), suffix = "%"), " entre ",
-      fmt_data_dia(s$data[idx - 1]), " (", fmt(s$valor[idx - 1], digits = 4, prefix = "R\\$ "), ") e ",
-      fmt_data_dia(saltos$data[i]), " (", fmt(saltos$valor[i], digits = 4, prefix = "R\\$ "), ")"
-    )
-  }, character(1))
-  paste0(
-    intervalo, "Ele inclui ", paste(descr, collapse = " e "),
-    ", variação que ocorre dentro da alta mensal de ", fmt(cambio$var_mes, suffix = "%"), ". ",
-    "Os dados da série mostram o movimento, mas não informam sua causa, e este boletim não a atribui. "
-  )
-})
-
-# Câmbio (R$/US$): subir a cotação é desvalorização do Real; cair é valorização.
-cambio_mes_txt <- if (indisp(cambio$var_mes)) {
-  "No mês, a variação da cotação está indisponível nesta semana."
-} else if (cambio$var_mes == 0) {
-  "No mês, a cotação ficou estável, sem variação do Real na margem."
-} else {
-  paste0(
-    "No mês, a cotação ", dir_txt(cambio$var_mes, "subiu", "recuou", ""), " ",
-    fmt(abs(cambio$var_mes), suffix = "%"), ", sentido que corresponde ",
-    dir_txt(cambio$var_mes, "à desvalorização", "à valorização", ""),
-    " do Real. ", cambio_saltos_txt
-  )
-}
-cambio_sent <- sentido_comum(cambio$var_mes, cambio$var_ano, cambio$var_12m)
-cambio_hor_txt <- if (cambio_sent != 0) {
-  paste0(
-    "No acumulado do ano e em doze meses o sentido é o mesmo: ",
-    dir_txt(cambio$var_ano, "alta", "queda", ""), " de ",
-    fmt(abs(cambio$var_ano), suffix = "%"), " e de ",
-    fmt(abs(cambio$var_12m), suffix = "%"), ", respectivamente."
-  )
-} else {
-  paste0(
-    "No acumulado do ano, ", mov_txt(cambio$var_ano),
-    "; em doze meses, ", mov_txt(cambio$var_12m), "."
-  )
-}
-
-# Selic: síntese dos três horizontes só quando os três concordam.
-selic_sent <- sentido_comum(selic$var_mes, selic$var_ano, selic$var_12m)
-selic_sintese <- if (selic_sent < 0) {
-  "Os três horizontes apontam recuo da meta."
-} else if (selic_sent > 0) {
-  "Os três horizontes apontam alta da meta."
-} else if (!any(vapply(list(selic$var_mes, selic$var_ano, selic$var_12m), indisp, logical(1))) &&
-           selic$var_mes == 0 && selic$var_ano < 0 && selic$var_12m < 0) {
-  "A meta ficou estável no mês, e o recuo aparece nos horizontes de ano e de doze meses."
-} else {
-  "Os horizontes não apontam um mesmo sentido para a meta, ou há indicador indisponível."
-}
-
-# IPCA no ano e IBC-Br mensal.
-ipca_ano_txt <- if (indisp(ipca$var_ano)) {
-  "No acumulado do ano, o indicador está indisponível nesta semana"
-} else {
-  paste0(
-    "No acumulado do ano, ", dir_txt(ipca$var_ano, "a alta", "a queda", "a variação"),
-    " é de ", fmt(abs(ipca$var_ano), suffix = "%")
-  )
-}
-ibc_mes_txt <- if (indisp(ibc$var_mes)) {
-  paste0(
-    "Na comparação mensal, a variação da série com ajuste sazonal (fonte: Banco Central, ",
-    "SGS&nbsp;24364) está indisponível nesta semana."
-  )
-} else {
-  paste0(
-    "Na comparação mensal, a série com ajuste sazonal (fonte: Banco Central, SGS&nbsp;24364) ",
-    "apresenta variação de ", fmt(ibc$var_mes, suffix = "%"), " em ", fmt_data(ibc$data_ref),
-    " frente ao mês anterior, ",
-    dir_txt(ibc$var_mes, "uma alta", "uma queda", "estabilidade"), "."
-  )
+  if (x > 0) pos else if (x < 0) neg else zero
 }
 ```
 
 ## Quadro
 
-Quadro-resumo dos indicadores acompanhados nesta semana. Data de referência do boletim: `r data_ref_boletim`. Cada indicador traz o seu próprio mês ou dia de referência: o IPCA é de `r fmt_data(ipca$data_ref)` e o IBC-Br é de `r fmt_data(ibc$data_ref)`.
+Cada indicador traz a sua própria data de referência, porque as fontes divulgam com defasagens diferentes. Câmbio e Selic estão em `r fmt_data_dia(cambio$data_ref)`, a data deste boletim. O IPCA vai até `r fmt_data(ipca$data_ref)` e o IBC-Br até `r fmt_data(ibc$data_ref)`: os dois são divulgados com atraso e ainda não têm dado de novembro.
 
 ```{r quadro-resumo}
 library(knitr)
@@ -211,7 +93,7 @@ library(knitr)
 quadro <- data.frame(
   Indicador = c(
     paste0("IPCA (", fmt_data(ipca$data_ref), ")"),
-    paste0("Câmbio R\\$/US\\$ (", fmt_data_dia(cambio$data_ref), ")"),
+    paste0("Câmbio R\\$/US\\$ (",fmt_data_dia(cambio$data_ref), ")"),
     paste0("Selic meta (", fmt_data_dia(selic$data_ref), "; % a.a.; variações em p.p.)"),
     paste0("IBC-Br (", fmt_data(ibc$data_ref), ")")
   ),
@@ -225,7 +107,13 @@ quadro <- data.frame(
     fmt(ipca$var_mes, suffix = "%"),
     fmt(cambio$var_mes, suffix = "%"),
     fmt(selic$var_mes, suffix = " p.p."),
-    fmt(ibc$var_mes, suffix = "% (SA, SGS 24364)")
+    fmt(ibc$var_mes, suffix = "% (com ajuste sazonal, SGS 24364)")
+  ),
+  `Var. ano` = c(
+    fmt(ipca$var_ano, suffix = "%"),
+    fmt(cambio$var_ano, suffix = "%"),
+    fmt(selic$var_ano, suffix = " p.p."),
+    fmt(ibc$var_ano, suffix = "% (original, SGS 24363)")
   ),
   `Var. 12 meses` = c(
     fmt(ipca$var_12m, suffix = "%"),
@@ -236,14 +124,16 @@ quadro <- data.frame(
   check.names = FALSE
 )
 
-kable(quadro, align = c("l", "r", "r", "r"))
+kable(quadro, align = c("l", "r", "r", "r", "r"))
 ```
 
 ---
 
 ## Inflação
 
-O Índice Nacional de Preços ao Consumidor Amplo (IPCA), apurado pelo IBGE e coletado via SGS&nbsp;433, registrou variação de `r fmt(ipca$var_mes, suffix = "%")` em `r fmt_data(ipca$data_ref)`, o mês mais recente disponível para a série. `r ipca_ano_txt`; em doze meses, `r fmt(ipca$var_12m, suffix = "%")`.
+O Índice Nacional de Preços ao Consumidor Amplo (IPCA), apurado pelo IBGE e coletado via SGS&nbsp;433, registrou variação de `r fmt(ipca$var_mes, suffix = "%")` em `r fmt_data(ipca$data_ref)`, o mês mais recente disponível. No acumulado do ano até `r fmt_data(ipca$data_ref)`, a variação é de `r fmt(ipca$var_ano, suffix = "%")`; em doze meses, `r fmt(ipca$var_12m, suffix = "%")`. Os acumulados são calculados por produtório composto das variações mensais.
+
+A meta de inflação é contínua desde janeiro de 2025: centro de 3,00% com tolerância de 1,5 p.p. para cima e para baixo, avaliada mês a mês sobre o IPCA acumulado em doze meses. O descumprimento se caracteriza quando o índice fica fora da banda por seis meses consecutivos.
 
 `r if (is.null(sit)) "Situação frente à meta contínua indisponível nesta semana." else frase_meta(sit)`
 
@@ -259,17 +149,17 @@ if (!is.null(g)) print(g) else cat("Gráfico indisponível nesta semana.")
 
 ### Taxa de câmbio
 
-A taxa de câmbio R$/US$ (SGS&nbsp;1), cotação de fechamento, está em `r fmt(cambio$valor_atual, prefix = "R\\$ ")` na referência de `r fmt_data_dia(cambio$data_ref)`. `r cambio_mes_txt` `r cambio_hor_txt`
+A taxa de câmbio R\$/US\$ (SGS&nbsp;1), cotação de venda no fechamento, está em `r fmt(cambio$valor_atual, prefix = "R\\$ ")` em `r fmt_data_dia(cambio$data_ref)`. Na comparação com um mês antes, a variação é de `r fmt(cambio$var_mes, suffix = "%")`; no ano, de `r fmt(cambio$var_ano, suffix = "%")`; em doze meses, de `r fmt(cambio$var_12m, suffix = "%")`. Variação positiva da cotação corresponde à depreciação do Real frente ao dólar. Os dados mostram o movimento, mas não informam a sua causa, e este boletim não a atribui.
 
 ```{r grafico-cambio}
-#| fig-cap: "Câmbio R\\$/US\\$, cotação diária de fechamento (venda), últimos dois anos. Fonte: Banco Central, SGS 1."
+#| fig-cap: 'Câmbio R\$/US\$, cotação diária de fechamento (venda), últimos dois anos. Fonte: Banco Central, SGS 1.'
 g <- grafico_cambio(ler_serie_boletim("output/dados/cambio.csv"))
 if (!is.null(g)) print(g) else cat("Gráfico indisponível nesta semana.")
 ```
 
 ### Taxa Selic
 
-A meta da taxa Selic (SGS&nbsp;432), definida pelo Copom, está em `r fmt(selic$valor_atual, suffix = "% a.a.")` na referência de `r fmt_data_dia(selic$data_ref)`. As variações são reportadas em pontos percentuais (p.p.): `r fmt(selic$var_mes, suffix = " p.p.")` no mês, `r fmt(selic$var_ano, suffix = " p.p.")` no ano e `r fmt(selic$var_12m, suffix = " p.p.")` em doze meses. `r selic_sintese`
+A meta da taxa Selic (SGS&nbsp;432), definida pelo Copom, está em `r fmt(selic$valor_atual, suffix = "% a.a.")` em `r fmt_data_dia(selic$data_ref)`. As variações são reportadas em pontos percentuais (p.p.): `r fmt(selic$var_mes, suffix = " p.p.")` no mês, `r fmt(selic$var_ano, suffix = " p.p.")` no ano e `r fmt(selic$var_12m, suffix = " p.p.")` em doze meses. Cada variação compara a meta atual com a vigente no horizonte correspondente: um mês antes, o fim do ano anterior e doze meses antes.
 
 ```{r grafico-selic}
 #| fig-cap: "Meta da taxa Selic (% a.a.), em degraus, últimos dois anos. Fonte: Banco Central, SGS 432."
@@ -281,11 +171,11 @@ if (!is.null(g)) print(g) else cat("Gráfico indisponível nesta semana.")
 
 ## Atividade
 
-O Índice de Atividade Econômica do Banco Central (IBC-Br) tem como mês de referência mais recente `r fmt_data(ibc$data_ref)`, defasado em relação à data deste boletim (`r data_ref_boletim`).
+O Índice de Atividade Econômica do Banco Central (IBC-Br) tem como mês de referência mais recente `r fmt_data(ibc$data_ref)`, defasado em relação à data deste boletim (`r fmt_data_dia(data_ref_boletim)`). O índice original está em `r fmt(ibc$valor_atual)` pontos (fonte: Banco Central, SGS&nbsp;24363).
 
-`r ibc_mes_txt`
+Na comparação mensal, a série com ajuste sazonal (fonte: Banco Central, SGS&nbsp;24364) tem variação de `r fmt(ibc$var_mes, suffix = "%")` em `r fmt_data(ibc$data_ref)` frente ao mês anterior.
 
-No horizonte de doze meses, a série original (fonte: Banco Central, SGS&nbsp;24363), calculada por média de período, apresenta variação de `r fmt(ibc$var_12m, suffix = "%")`. No acumulado do ano, a mesma série original (SGS&nbsp;24363), também por média de período, mostra variação de `r fmt(ibc$var_ano, suffix = "%")`. As leituras dessazonalizada (margem) e original (interanual) são reportadas separadamente, sem síntese entre elas.
+Na série original (fonte: Banco Central, SGS&nbsp;24363), calculada por média de período, o IBC-Br variou `r fmt(ibc$var_12m, suffix = "%")` em doze meses e `r fmt(ibc$var_ano, suffix = "%")` no acumulado do ano. A leitura de margem (com ajuste sazonal) e a interanual (série original) são reportadas separadamente, sem síntese entre elas.
 
 ```{r grafico-ibcbr}
 #| fig-cap: "IBC-Br com ajuste sazonal, nível do índice, últimos 48 meses. Fonte: Banco Central, SGS 24364."
@@ -295,4 +185,4 @@ if (!is.null(g)) print(g) else cat("Gráfico indisponível nesta semana.")
 
 ---
 
-*Boletim elaborado com base nos dados disponíveis em `r data_ref_boletim`. Fontes primárias: Banco Central do Brasil, Sistema Gerenciador de Séries Temporais (SGS), via `rbcb::get_series`. Séries: IPCA mensal (SGS&nbsp;433), câmbio R$/US$ (SGS&nbsp;1), Selic meta (SGS&nbsp;432), IBC-Br original (SGS&nbsp;24363) e IBC-Br com ajuste sazonal (SGS&nbsp;24364).*
+*Boletim elaborado com base nos dados disponíveis em `r fmt_data_dia(data_ref_boletim)`. Conteúdo informativo, sem recomendação de investimento. Fontes primárias: Banco Central do Brasil, Sistema Gerenciador de Séries Temporais (SGS). Séries: IPCA mensal (SGS&nbsp;433), câmbio R\$/US\$ (SGS&nbsp;1), Selic meta (SGS&nbsp;432), IBC-Br original (SGS&nbsp;24363) e IBC-Br com ajuste sazonal (SGS&nbsp;24364).*
