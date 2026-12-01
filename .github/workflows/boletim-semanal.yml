@@ -51,11 +51,23 @@ jobs:
           r-version: "release"
           use-public-rspm: true   # instala pacotes como binários (rápido, sem compilar)
 
-      # Instala todos os pacotes usados pela camada R/ do projeto, via
-      # binários do RSPM, e falha imediatamente se algum não instalar.
-      - name: Instala pacotes R
+      # Bibliotecas de sistema para o caso de um pacote R vir em código-fonte.
+      # A imagem ubuntu-26.04 (o ubuntu-latest atual) não traz libpng-dev, e
+      # foi a falta dela que derrubou o run #45 (30/11/2026): o CRAN publicou o
+      # ggiraph 0.9.8 antes de o RSPM ter o binário, e a compilação morreu em
+      # png.h. Ver R/instalar_pacotes.R.
+      - name: Bibliotecas de sistema para compilar pacotes R
         run: |
-          Rscript -e "pkgs <- c('rbcb','sidrar','dplyr','tidyr','lubridate','slider','ggplot2','scales','knitr','rmarkdown','kableExtra','ggiraph','testthat'); install.packages(pkgs); faltando <- setdiff(pkgs, rownames(installed.packages())); if (length(faltando) > 0) stop('Pacotes NAO instalados: ', paste(faltando, collapse=', '))"
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends \
+            libpng-dev libfreetype-dev libfontconfig-dev libharfbuzz-dev \
+            libfribidi-dev libcurl4-openssl-dev libssl-dev libxml2-dev
+
+      # Binário do RSPM primeiro, fonte como reserva; pacote obrigatório que
+      # falta derruba o job, opcional (ggiraph) vira aviso. Mesma receita do
+      # ci.yml, num arquivo só.
+      - name: Instala pacotes R
+        run: Rscript R/instalar_pacotes.R
 
       - uses: quarto-dev/quarto-actions/setup@v2
 
