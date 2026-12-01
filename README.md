@@ -200,8 +200,8 @@ sudo apt-get install -y libpng-dev libfreetype-dev libfontconfig-dev \
 cd tests && Rscript testthat.R
 ```
 
-98 testes das funções puras de `R/tratamento.R`, `R/nucleos.R` e
-`R/coleta_sgs.R`: acumulados, trimestre anualizado, média móvel, difusão, média
+141 verificações (`expect_*`, contagem do CI em 30/11/2026) sobre as funções
+puras da camada `R/`: acumulados, trimestre anualizado, média móvel, difusão, média
 aparada ponderada, variação por média de período, contagem de meses fora da
 banda da meta, a verificação de identidade dos núcleos oficiais — exercitando
 tanto um núcleo legítimo quanto os quatro modos de série trocada (índice de
