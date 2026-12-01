@@ -218,6 +218,49 @@ de `R$/US$` virar fórmula matemática.
 O relatório mensal do IPCA não tem workflow: ele é publicado no Posit Connect
 Cloud a partir do `relatorio_ipca.qmd`. Só o boletim semanal é automático.
 
+### Instalação de pacotes R nos workflows
+
+Os dois workflows instalam pacotes com o **mesmo** script,
+`Rscript R/instalar_pacotes.R`, precedido de um passo `apt-get` com as
+bibliotecas de sistema de compilação (libpng, freetype, fontconfig, harfbuzz,
+fribidi, curl, ssl, xml2). Não volte a escrever a lista de pacotes inline num
+`Rscript -e`: eram duas cópias, e qualquer ajuste teria de ser feito duas vezes.
+
+Por que o script é como é — **run #45, segunda 30/11/2026, boletim não saiu**:
+
+1. O CRAN publicou o `ggiraph` 0.9.8 entre sábado e segunda. O RSPM ainda só
+   tinha o binário 0.9.7.
+2. Com RSPM e CRAN nos `repos`, `install.packages()` escolhe a versão **mais
+   nova** e foi buscar o 0.9.8 em **código-fonte** no CRAN.
+3. A compilação morreu em `png.h: No such file or directory`: a imagem
+   `ubuntu-26.04` (para onde o `ubuntu-latest` migrou) não traz
+   `libpng-dev`.
+4. O passo tratava **qualquer** pacote ausente como fatal, e o job parou antes
+   de coletar um único dado — por causa de um pacote que o boletim **nem usa**
+   (`ggiraph` só aparece em `R/graficos.R`, do relatório mensal).
+
+Regras que saem disso:
+
+- **Binário primeiro.** O script instala só do RSPM (`Sys.getenv("RSPM")`,
+  definido pelo `setup-r`). O que não vier dali é tentado de novo com os
+  repositórios padrão, em fonte. Um dia de atraso de versão não importa; uma
+  edição perdida importa.
+- **Opcional é opcional.** Pacote opcional ausente vira `::warning::` no
+  resumo da execução, nunca falha. Hoje o único opcional é `ggiraph`. Antes de
+  promover um pacote a obrigatório, confirme com `grep` que algum caminho do
+  boletim depende dele.
+- **Biblioteca de sistema nova:** se um pacote passar a precisar compilar com
+  uma lib que não está no passo `apt-get`, acrescente-a nos **dois**
+  workflows. O log mostra `fatal error: <cabeçalho>.h` — o pacote Ubuntu é
+  quase sempre `lib<nome>-dev`.
+
+### Rodar o boletim de novo depois de uma falha
+
+Actions → **Boletim Macro Semanal** → *Run workflow*. `data_ref` vazio usa a
+data de hoje. O publicador só commita com `logs/revisao.md` aprovado, e só um
+commit novo dispara o e-mail — então reexecutar é seguro: se nada mudou, nada
+é enviado além do e-mail de status.
+
 ## Estrutura
 
 ```
@@ -234,6 +277,8 @@ R/
   graficos_boletim.R  gráficos do boletim semanal, situacao_meta() e
                   frase_meta() — a frase da meta, usada pelo .qmd e pelo e-mail
   corpo_email.R   corpo leve do e-mail (~4,6 KB), executável por Rscript
+  instalar_pacotes.R  instalação dos pacotes nos dois workflows: binário do
+                  RSPM primeiro, fonte como reserva, opcional não derruba
 tests/testthat/   testes das funções puras — rodam no CI antes do render
 relatorio_ipca.qmd  relatório mensal
 boletim.qmd         boletim semanal (regenerado pelo redator)
@@ -247,7 +292,9 @@ boletim.qmd         boletim semanal (regenerado pelo redator)
 - Todo defeito corrigido ganha um teste em `tests/testthat/` que nomeia o
   defeito. Rode com `cd tests && Rscript testthat.R`.
 - `ggiraph` é opcional: `renderizar()` devolve o ggplot estático quando o
-  pacote não está instalado. Não torne o render dependente dele.
+  pacote não está instalado. Não torne o render dependente dele — **nem a
+  instalação**: no run #45 foi o passo de instalação, e não o render, que fez
+  do opcional um ponto único de falha (ver "Instalação de pacotes R").
 - `boletim.html` é versionado de propósito. O agente publicador o commita, e é
   esse commit que sinaliza "há boletim novo" para o workflow disparar o e-mail.
   Desversioná-lo faria o envio parar em silêncio.

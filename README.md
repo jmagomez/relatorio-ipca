@@ -172,20 +172,25 @@ que a granularidade importa naquele mês.
 
 ## Pré-requisitos
 
-```r
-install.packages(c(
-  "rbcb", "sidrar", "slider",
-  "dplyr", "tidyr", "lubridate",
-  "ggplot2", "scales", "knitr",
-  "ggiraph",   # opcional: adiciona tooltip e zoom aos gráficos
-  "testthat"   # apenas para rodar os testes
-))
+```bash
+Rscript R/instalar_pacotes.R
+```
+
+O script é o mesmo que os workflows usam. Instala os obrigatórios (`rbcb`,
+`sidrar`, `slider`, `dplyr`, `tidyr`, `lubridate`, `ggplot2`, `scales`,
+`knitr`, `rmarkdown`, `kableExtra`, `testthat`) e o opcional `ggiraph`, que
+adiciona tooltip e zoom aos gráficos do relatório mensal. Sem `ggiraph` os
+gráficos saem estáticos, o render funciona igual e o script só avisa; ausência
+de obrigatório interrompe com erro.
+
+Em Linux, se algum pacote precisar compilar a partir do fonte:
+
+```bash
+sudo apt-get install -y libpng-dev libfreetype-dev libfontconfig-dev \
+  libharfbuzz-dev libfribidi-dev libcurl4-openssl-dev libssl-dev libxml2-dev
 ```
 
 [Quarto 1.3+](https://quarto.org/docs/get-started/)
-
-`ggiraph` é opcional por construção: sem ele os gráficos saem estáticos e o
-render funciona igual.
 
 ---
 
@@ -195,8 +200,8 @@ render funciona igual.
 cd tests && Rscript testthat.R
 ```
 
-98 testes das funções puras de `R/tratamento.R`, `R/nucleos.R` e
-`R/coleta_sgs.R`: acumulados, trimestre anualizado, média móvel, difusão, média
+141 verificações (`expect_*`, contagem do CI em 30/11/2026) sobre as funções
+puras da camada `R/`: acumulados, trimestre anualizado, média móvel, difusão, média
 aparada ponderada, variação por média de período, contagem de meses fora da
 banda da meta, a verificação de identidade dos núcleos oficiais — exercitando
 tanto um núcleo legítimo quanto os quatro modos de série trocada (índice de
@@ -208,6 +213,27 @@ corrigido, incluindo os dois que documentam o erro do IBC-Br e o que impede o
 
 O CI roda os testes **antes** do render: uma regressão de cálculo falha em
 segundos, enquanto o render completo consulta as APIs e leva minutos.
+
+---
+
+## Operação
+
+| Workflow | Quando | O que faz |
+|---|---|---|
+| **Boletim Macro Semanal** | segunda, 07h BRT; manual | gera, publica e envia o boletim |
+| **CI (Quarto render)** | push e pull request | testes + render completo |
+| **Sincronizar convenções** | segunda, 05h17 BRT; manual | traz o `CONVENCOES-COMUNS.md` canônico |
+
+**Boletim que não saiu:** Actions → *Boletim Macro Semanal* → *Run workflow*
+(data vazia = hoje). O e-mail só é disparado se houver boletim novo commitado,
+então reexecutar não duplica envio.
+
+**Falha em "Instala pacotes R"** (caso do run #45, 30/11/2026): quase sempre é
+um pacote que saiu no CRAN antes de ter binário no Posit Package Manager e
+precisou compilar. O log mostra `fatal error: <algo>.h: No such file or
+directory`; a correção é acrescentar a biblioteca `lib<algo>-dev` ao passo
+`apt-get` dos dois workflows. Pacote opcional que não instala não derruba mais
+o job — vira aviso. Detalhes no `CLAUDE.md`.
 
 ---
 
