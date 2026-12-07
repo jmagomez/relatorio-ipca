@@ -1,6 +1,6 @@
 ---
 title: "Boletim Macro Semanal"
-subtitle: "Data de referência: 2026-11-30"
+subtitle: "Data de referência: 2026-12-07"
 format:
   html:
     theme: cosmo
@@ -15,9 +15,11 @@ lang: pt
 knitr::opts_chunk$set(echo = FALSE, warning = FALSE, message = FALSE)
 
 # Data de referência deste boletim
-data_ref_boletim <- "2026-11-30"
+data_ref_boletim <- "2026-12-07"
 
-# O _quarto.yml desliga tex_math_dollars, mas o boletim fica fora de `project: render:` e a opção nao chega aqui: escape o cifrao (R\$/US\$) no texto publicado.
+# Unidade do câmbio: R$/US$. O _quarto.yml desliga tex_math_dollars, mas o
+# boletim fica fora de `project: render:`; por segurança o cifrão é escrito
+# com barra (R\$/US\$) no texto e nas células, e sempre assim em #| fig-cap.
 # NÃO redeclare `from:` neste YAML e NÃO edite o _quarto.yml.
 
 # Nunca imprimir "NA" no HTML: valor ausente vira a mensagem-padrão.
@@ -75,17 +77,11 @@ ipca   <- extrai("IPCA")
 cambio <- extrai("Cambio R$/US$")  # chave de busca, casa com o CSV
 selic  <- extrai("Selic meta")
 ibc    <- extrai("IBC-Br")
-
-indisp <- function(x) is.null(x) || length(x) != 1 || is.na(x)
-dir_txt <- function(x, pos, neg, zero) {
-  if (indisp(x)) return("indicador indisponível nesta semana")
-  if (x > 0) pos else if (x < 0) neg else zero
-}
 ```
 
 ## Quadro
 
-Cada indicador traz a sua própria data de referência, porque as fontes divulgam com defasagens diferentes. Câmbio e Selic estão em `r fmt_data_dia(cambio$data_ref)`, a data deste boletim. O IPCA vai até `r fmt_data(ipca$data_ref)` e o IBC-Br até `r fmt_data(ibc$data_ref)`: os dois são divulgados com atraso e ainda não têm dado de novembro.
+Cada indicador traz a sua própria data de referência, porque as fontes divulgam com defasagens diferentes. Câmbio (`r fmt_data_dia(cambio$data_ref)`) e Selic (`r fmt_data_dia(selic$data_ref)`) são diários. O IPCA tem referência em `r fmt_data(ipca$data_ref)` e o IBC-Br em `r fmt_data(ibc$data_ref)`: os dois são divulgados com defasagem e a sua data é anterior à deste boletim (`r fmt_data_dia(data_ref_boletim)`).
 
 ```{r quadro-resumo}
 library(knitr)
@@ -93,7 +89,7 @@ library(knitr)
 quadro <- data.frame(
   Indicador = c(
     paste0("IPCA (", fmt_data(ipca$data_ref), ")"),
-    paste0("Câmbio R\\$/US\\$ (",fmt_data_dia(cambio$data_ref), ")"),
+    paste0("Câmbio R\\$/US\\$ (", fmt_data_dia(cambio$data_ref), ")"),
     paste0("Selic meta (", fmt_data_dia(selic$data_ref), "; % a.a.; variações em p.p.)"),
     paste0("IBC-Br (", fmt_data(ibc$data_ref), ")")
   ),
@@ -131,14 +127,14 @@ kable(quadro, align = c("l", "r", "r", "r", "r"))
 
 ## Inflação
 
-O Índice Nacional de Preços ao Consumidor Amplo (IPCA), apurado pelo IBGE e coletado via SGS&nbsp;433, registrou variação de `r fmt(ipca$var_mes, suffix = "%")` em `r fmt_data(ipca$data_ref)`, o mês mais recente disponível. No acumulado do ano até `r fmt_data(ipca$data_ref)`, a variação é de `r fmt(ipca$var_ano, suffix = "%")`; em doze meses, `r fmt(ipca$var_12m, suffix = "%")`. Os acumulados são calculados por produtório composto das variações mensais.
+O Índice Nacional de Preços ao Consumidor Amplo (IPCA), apurado pelo IBGE e coletado via SGS&nbsp;433, registrou variação de `r fmt(ipca$var_mes, suffix = "%")` em `r fmt_data(ipca$data_ref)`, o mês mais recente disponível na data deste boletim. No acumulado do ano até `r fmt_data(ipca$data_ref)`, a variação é de `r fmt(ipca$var_ano, suffix = "%")`; em doze meses, `r fmt(ipca$var_12m, suffix = "%")`. Os acumulados são calculados por produtório composto das variações mensais.
 
-A meta de inflação é contínua desde janeiro de 2025: centro de 3,00% com tolerância de 1,5 p.p. para cima e para baixo, avaliada mês a mês sobre o IPCA acumulado em doze meses. O descumprimento se caracteriza quando o índice fica fora da banda por seis meses consecutivos.
+A meta de inflação é contínua desde janeiro de 2025: centro de `r fmt(META_CENTRO, suffix = "%")` com tolerância de `r fmt(META_BANDA, 1)` p.p. para cima e para baixo, avaliada mês a mês sobre o IPCA acumulado em doze meses. O descumprimento se caracteriza quando o índice fica fora da banda por `r fmt(MESES_PARA_DESCUMPRIMENTO, 0)` meses consecutivos.
 
 `r if (is.null(sit)) "Situação frente à meta contínua indisponível nesta semana." else frase_meta(sit)`
 
 ```{r grafico-meta}
-#| fig-cap: "IPCA acumulado em 12 meses e banda da meta contínua (3,00% ± 1,5 p.p., válida desde jan/2025). Fonte: IBGE, via SGS 433."
+#| fig-cap: "IPCA acumulado em 12 meses e banda da meta contínua, válida desde jan/2025. Fonte: IBGE, via SGS 433."
 g <- grafico_meta_continua(df_meta)
 if (!is.null(g)) print(g) else cat("Gráfico indisponível nesta semana.")
 ```
@@ -149,7 +145,7 @@ if (!is.null(g)) print(g) else cat("Gráfico indisponível nesta semana.")
 
 ### Taxa de câmbio
 
-A taxa de câmbio R\$/US\$ (SGS&nbsp;1), cotação de venda no fechamento, está em `r fmt(cambio$valor_atual, prefix = "R\\$ ")` em `r fmt_data_dia(cambio$data_ref)`. Na comparação com um mês antes, a variação é de `r fmt(cambio$var_mes, suffix = "%")`; no ano, de `r fmt(cambio$var_ano, suffix = "%")`; em doze meses, de `r fmt(cambio$var_12m, suffix = "%")`. Variação positiva da cotação corresponde à depreciação do Real frente ao dólar. Os dados mostram o movimento, mas não informam a sua causa, e este boletim não a atribui.
+A taxa de câmbio R\$/US\$ (SGS&nbsp;1), cotação de venda no fechamento, está em `r fmt(cambio$valor_atual, prefix = "R\\$ ")` em `r fmt_data_dia(cambio$data_ref)`. As variações da cotação são de `r fmt(cambio$var_mes, suffix = "%")` no mês, `r fmt(cambio$var_ano, suffix = "%")` no ano e `r fmt(cambio$var_12m, suffix = "%")` em doze meses. Variação positiva da cotação corresponde à depreciação do Real frente ao dólar. Os dados mostram o movimento, mas não informam a sua causa, e este boletim não a atribui.
 
 ```{r grafico-cambio}
 #| fig-cap: 'Câmbio R\$/US\$, cotação diária de fechamento (venda), últimos dois anos. Fonte: Banco Central, SGS 1.'
@@ -171,7 +167,7 @@ if (!is.null(g)) print(g) else cat("Gráfico indisponível nesta semana.")
 
 ## Atividade
 
-O Índice de Atividade Econômica do Banco Central (IBC-Br) tem como mês de referência mais recente `r fmt_data(ibc$data_ref)`, defasado em relação à data deste boletim (`r fmt_data_dia(data_ref_boletim)`). O índice original está em `r fmt(ibc$valor_atual)` pontos (fonte: Banco Central, SGS&nbsp;24363).
+O Índice de Atividade Econômica do Banco Central (IBC-Br) tem como mês de referência mais recente `r fmt_data(ibc$data_ref)`, anterior à data deste boletim (`r fmt_data_dia(data_ref_boletim)`). O índice original está em `r fmt(ibc$valor_atual)` pontos (fonte: Banco Central, SGS&nbsp;24363).
 
 Na comparação mensal, a série com ajuste sazonal (fonte: Banco Central, SGS&nbsp;24364) tem variação de `r fmt(ibc$var_mes, suffix = "%")` em `r fmt_data(ibc$data_ref)` frente ao mês anterior.
 
@@ -185,4 +181,4 @@ if (!is.null(g)) print(g) else cat("Gráfico indisponível nesta semana.")
 
 ---
 
-*Boletim elaborado com base nos dados disponíveis em `r fmt_data_dia(data_ref_boletim)`. Conteúdo informativo, sem recomendação de investimento. Fontes primárias: Banco Central do Brasil, Sistema Gerenciador de Séries Temporais (SGS). Séries: IPCA mensal (SGS&nbsp;433), câmbio R\$/US\$ (SGS&nbsp;1), Selic meta (SGS&nbsp;432), IBC-Br original (SGS&nbsp;24363) e IBC-Br com ajuste sazonal (SGS&nbsp;24364).*
+*Boletim elaborado com base nos dados disponíveis em `r fmt_data_dia(data_ref_boletim)`. Conteúdo informativo, sem recomendação de investimento. Fontes primárias: Banco Central do Brasil, Sistema Gerenciador de Séries Temporais (SGS), e IBGE. Séries: IPCA mensal (SGS&nbsp;433), câmbio R\$/US\$ (SGS&nbsp;1), Selic meta (SGS&nbsp;432), IBC-Br original (SGS&nbsp;24363) e IBC-Br com ajuste sazonal (SGS&nbsp;24364).*
