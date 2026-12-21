@@ -1,6 +1,6 @@
 ---
 title: "Boletim Macro Semanal"
-subtitle: "Data de referência: 2026-12-07"
+subtitle: "Data de referência: 2026-12-21"
 format:
   html:
     theme: cosmo
@@ -15,7 +15,7 @@ lang: pt
 knitr::opts_chunk$set(echo = FALSE, warning = FALSE, message = FALSE)
 
 # Data de referência deste boletim
-data_ref_boletim <- "2026-12-07"
+data_ref_boletim <- "2026-12-21"
 
 # Unidade do câmbio: R$/US$. O _quarto.yml desliga tex_math_dollars, mas o
 # boletim fica fora de `project: render:`; por segurança o cifrão é escrito
@@ -145,7 +145,7 @@ if (!is.null(g)) print(g) else cat("Gráfico indisponível nesta semana.")
 
 ### Taxa de câmbio
 
-A taxa de câmbio R\$/US\$ (SGS&nbsp;1), cotação de venda no fechamento, está em `r fmt(cambio$valor_atual, prefix = "R\\$ ")` em `r fmt_data_dia(cambio$data_ref)`. As variações da cotação são de `r fmt(cambio$var_mes, suffix = "%")` no mês, `r fmt(cambio$var_ano, suffix = "%")` no ano e `r fmt(cambio$var_12m, suffix = "%")` em doze meses. Variação positiva da cotação corresponde à depreciação do Real frente ao dólar. Os dados mostram o movimento, mas não informam a sua causa, e este boletim não a atribui.
+A taxa de câmbio R\$/US\$ (SGS&nbsp;1), cotação de venda no fechamento, está em `r fmt(cambio$valor_atual, prefix = "R\\$ ")` em `r fmt_data_dia(cambio$data_ref)`. As variações da cotação são de `r fmt(cambio$var_mes, suffix = "%")` no mês, `r fmt(cambio$var_ano, suffix = "%")` no ano e `r fmt(cambio$var_12m, suffix = "%")` em doze meses. Variação positiva da cotação corresponde à depreciação do Real frente ao dólar, e variação negativa, à apreciação. Os dados mostram o movimento, mas não informam a sua causa, e este boletim não a atribui.
 
 ```{r grafico-cambio}
 #| fig-cap: 'Câmbio R\$/US\$, cotação diária de fechamento (venda), últimos dois anos. Fonte: Banco Central, SGS 1.'
