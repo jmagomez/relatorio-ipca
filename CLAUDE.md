@@ -261,6 +261,13 @@ data de hoje. O publicador só commita com `logs/revisao.md` aprovado, e só um
 commit novo dispara o e-mail — então reexecutar é seguro: se nada mudou, nada
 é enviado além do e-mail de status.
 
+**Execução sem boletim novo é falha.** Em 26/10 e 14/12/2026 (runs #40 e #48) o
+time parou antes do commit, o passo Push registrou "Nenhum commit novo" e o job
+terminou verde: duas edições perdidas com e-mail de status "success". O passo
+"Falha se o boletim não saiu" encerra o job em vermelho e leva ao e-mail o
+parecer do revisor e o `logs/erros.md`, quando existirem. Consequência: rodar de
+novo uma edição já publicada também pode terminar em falha, se nada mudar.
+
 ## Estrutura
 
 ```
