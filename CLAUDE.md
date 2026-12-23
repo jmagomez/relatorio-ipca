@@ -83,6 +83,9 @@ foram corrigidas.
 ### Selic e câmbio
 - Selic sempre em **pontos percentuais** (p.p.), nunca em pontos-base.
 - Câmbio em **R$/US$**, com os dois cifrões, e valores com prefixo "R$ ".
+- As variações partem da **data do dado** (`data_ref`), nunca da data do
+  boletim: `alvos_comparacao()` em `R/gerar_resumo.R`. Quando o boletim roda
+  antes da cotação do dia, as duas datas diferem.
 
 ### Geral
 - Falha **por série**, nunca global. Uma fonte fora do ar não derruba o
@@ -265,7 +268,15 @@ commit novo dispara o e-mail — então reexecutar é seguro: se nada mudou, nad
 time parou antes do commit, o passo Push registrou "Nenhum commit novo" e o job
 terminou verde: duas edições perdidas com e-mail de status "success". O passo
 "Falha se o boletim não saiu" encerra o job em vermelho e leva ao e-mail o
-parecer do revisor e o `logs/erros.md`, quando existirem. Consequência: rodar de
+parecer do revisor e o `logs/erros.md`, quando existirem. As causas:
+
+- **#48 (14/12):** o câmbio era de 14/12 e os doze meses contavam de 15/12/2025,
+  a data do boletim. O revisor reprovou, com razão (+6,97% contra +6,80%).
+- **#40 (26/10):** o dólar subiu 9,2% num pregão (5,0377 para 5,5007) e o time
+  parou por suspeitar do dado. O valor era o oficial e os dias seguintes o
+  confirmaram. A regra para esse caso está em `.claude/commands/gerar-boletim.md`.
+
+Consequência: rodar de
 novo uma edição já publicada também pode terminar em falha, se nada mudar.
 
 ## Estrutura

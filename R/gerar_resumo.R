@@ -8,10 +8,11 @@
 # - IPCA: var_ano e var_12m via produtório composto (calcular_acumulado_ano/
 #   calcular_acumulado_12m de R/tratamento.R); var_mes replica o valor_atual
 #   (a própria variação mensal do IPCA).
-# - Câmbio e Selic: variações comparam o último nível disponível na data de
-#   referência com o último nível disponível em (ref - 1 mês), no fechamento
-#   do ano anterior (31/12) e em (ref - 1 ano). Câmbio em variação percentual
-#   entre níveis; Selic em pontos percentuais (diferença simples).
+# - Câmbio e Selic: as variações partem da data do próprio dado (`data_ref`),
+#   não da data do boletim, e comparam com o último nível disponível um mês
+#   antes, no fechamento do ano anterior (31/12) e um ano antes. Câmbio em
+#   variação percentual entre níveis; Selic em pontos percentuais (diferença
+#   simples). Ver alvos_comparacao().
 # - IBC-Br: valor_atual e data_ref vêm da série original (24363); var_mes vem
 #   da série com ajuste sazonal (24364, mês vs mês anterior); var_ano e
 #   var_12m vêm da série original (24363), por média de período.
@@ -56,6 +57,25 @@ data_em_ou_antes <- function(df, alvo) {
   if (nrow(sub) == 0L) return(as.Date(NA))
   sub <- sub[order(sub$data), ]
   dplyr::last(sub$data)
+}
+
+#' Datas de comparação de um nível diário, contadas da data do próprio dado
+#'
+#' O defeito que originou a função: em 15/12/2026 o boletim rodou antes de sair
+#' a cotação do dia. O câmbio publicado era o de 14/12, mas os doze meses
+#' contavam de 15/12/2025, e saiu +6,97% onde a janela certa dava +6,80%. O
+#' revisor reprovou a edição. Na virada do ano o erro é maior: em 04/01, com a
+#' última cotação em 31/12, a variação no ano compararia o dado com ele mesmo.
+#'
+#' @param data_ref Date do último valor disponível (não a data do boletim).
+#' @return Lista com as datas `mes`, `ano` e `doze_meses`.
+alvos_comparacao <- function(data_ref) {
+  if (is.na(data_ref)) stop("série sem valor na data de referência")
+  list(
+    mes = data_ref %m-% months(1),
+    ano = as.Date(sprintf("%d-12-31", as.integer(lubridate::year(data_ref)) - 1L)),
+    doze_meses = data_ref %m-% years(1)
+  )
 }
 
 #' Variação percentual entre dois níveis: (atual / referencia - 1) * 100
@@ -113,13 +133,10 @@ calcular_cambio <- function(ref_date) {
   data_ref <- data_em_ou_antes(df, ref_date)
   valor_atual <- valor_em_ou_antes(df, ref_date)
 
-  alvo_mes  <- ref_date %m-% months(1)
-  alvo_ano  <- as.Date(sprintf("%d-12-31", lubridate::year(ref_date) - 1))
-  alvo_12m  <- ref_date %m-% years(1)
-
-  valor_mes <- valor_em_ou_antes(df, alvo_mes)
-  valor_ano <- valor_em_ou_antes(df, alvo_ano)
-  valor_12m <- valor_em_ou_antes(df, alvo_12m)
+  alvos <- alvos_comparacao(data_ref)
+  valor_mes <- valor_em_ou_antes(df, alvos$mes)
+  valor_ano <- valor_em_ou_antes(df, alvos$ano)
+  valor_12m <- valor_em_ou_antes(df, alvos$doze_meses)
 
   data.frame(
     indicador = "Cambio R$/US$", unidade = "R$",
@@ -141,13 +158,10 @@ calcular_selic <- function(ref_date) {
   data_ref <- data_em_ou_antes(df, ref_date)
   valor_atual <- valor_em_ou_antes(df, ref_date)
 
-  alvo_mes <- ref_date %m-% months(1)
-  alvo_ano <- as.Date(sprintf("%d-12-31", lubridate::year(ref_date) - 1))
-  alvo_12m <- ref_date %m-% years(1)
-
-  valor_mes <- valor_em_ou_antes(df, alvo_mes)
-  valor_ano <- valor_em_ou_antes(df, alvo_ano)
-  valor_12m <- valor_em_ou_antes(df, alvo_12m)
+  alvos <- alvos_comparacao(data_ref)
+  valor_mes <- valor_em_ou_antes(df, alvos$mes)
+  valor_ano <- valor_em_ou_antes(df, alvos$ano)
+  valor_12m <- valor_em_ou_antes(df, alvos$doze_meses)
 
   data.frame(
     indicador = "Selic meta", unidade = "p.p.",
