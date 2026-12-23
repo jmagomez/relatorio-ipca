@@ -112,6 +112,30 @@ jobs:
             logs/
           if-no-files-found: ignore   # ausência de logs/ não gera erro nem warning
 
+      # Terminar sem commit novo era sucesso silencioso: em 26/10 e 14/12/2026
+      # a edição não saiu e o e-mail de status disse "success".
+      - name: Falha se o boletim não saiu
+        id: motivo
+        if: success() && steps.push.outputs.publicado == 'false'
+        run: |
+          {
+            echo "texto<<FIM_DO_MOTIVO"
+            if ! git diff --quiet HEAD -- logs/revisao.md; then
+              echo "Parecer do revisor nesta execução:"
+              head -n 40 logs/revisao.md
+              echo
+            fi
+            if [ -f logs/erros.md ]; then
+              echo "Erros do publicador:"
+              head -n 40 logs/erros.md
+              echo
+            fi
+            echo "O time encerrou sem commitar. Parecer completo no artefato logs-${{ github.run_id }}."
+            echo "FIM_DO_MOTIVO"
+          } >> "$GITHUB_OUTPUT"
+          echo "::error::Nenhum boletim novo foi publicado nesta execução."
+          exit 1
+
       # Os dois passos abaixo só rodam quando um boletim NOVO foi publicado.
       # Sem essa condição, uma execução em que o revisor não aprovou (push
       # ignorado) enviaria por e-mail o boletim.html ANTIGO como se fosse novo.
@@ -169,4 +193,5 @@ jobs:
             Data/ref: ${{ inputs.data_ref || 'automática (hoje)' }}
             Boletim novo publicado: ${{ steps.push.outputs.publicado || 'não chegou ao push' }}
             Disparo: ${{ github.event_name }}
+            Motivo: ${{ steps.motivo.outputs.texto || '-' }}
             Log completo: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
