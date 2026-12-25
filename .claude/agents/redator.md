@@ -43,7 +43,11 @@ Inclua no setup, depois do fmt():
     )
     sit <- situacao_meta(df_meta)
 
-E um chunk por seção, cada um com `#| fig-cap`:
+E um chunk por seção, cada um com `#| fig-cap` e `#| fig-alt`. O
+`fig-alt` é o que o leitor de tela lê no lugar da imagem: diga o tipo
+do gráfico, o que ele mostra e o período, sem valores que mudem de uma
+semana para a outra. Sem ele, os quatro gráficos saíam sem descrição.
+
 
     Inflação        grafico_meta_continua(df_meta)
     Câmbio e juros  grafico_selic(ler_serie_boletim("output/dados/selic.csv"))
