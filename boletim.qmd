@@ -135,6 +135,7 @@ A meta de inflação é contínua desde janeiro de 2025: centro de `r fmt(META_C
 
 ```{r grafico-meta}
 #| fig-cap: "IPCA acumulado em 12 meses e banda da meta contínua, válida desde jan/2025. Fonte: IBGE, via SGS 433."
+#| fig-alt: "Gráfico de linha: IPCA acumulado em 12 meses, mês a mês, com faixa sombreada entre o piso e o teto da meta contínua. O último valor está no texto acima."
 g <- grafico_meta_continua(df_meta)
 if (!is.null(g)) print(g) else cat("Gráfico indisponível nesta semana.")
 ```
@@ -149,6 +150,7 @@ A taxa de câmbio R\$/US\$ (SGS&nbsp;1), cotação de venda no fechamento, está
 
 ```{r grafico-cambio}
 #| fig-cap: 'Câmbio R\$/US\$, cotação diária de fechamento (venda), últimos dois anos. Fonte: Banco Central, SGS 1.'
+#| fig-alt: 'Gráfico de linha: cotação diária do dólar em reais nos últimos dois anos. O último valor está no texto acima.'
 g <- grafico_cambio(ler_serie_boletim("output/dados/cambio.csv"))
 if (!is.null(g)) print(g) else cat("Gráfico indisponível nesta semana.")
 ```
@@ -159,6 +161,7 @@ A meta da taxa Selic (SGS&nbsp;432), definida pelo Copom, está em `r fmt(selic$
 
 ```{r grafico-selic}
 #| fig-cap: "Meta da taxa Selic (% a.a.), em degraus, últimos dois anos. Fonte: Banco Central, SGS 432."
+#| fig-alt: "Gráfico em degraus: meta da taxa Selic, em % ao ano, nos últimos dois anos. O último valor está no texto acima."
 g <- grafico_selic(ler_serie_boletim("output/dados/selic.csv"))
 if (!is.null(g)) print(g) else cat("Gráfico indisponível nesta semana.")
 ```
@@ -175,6 +178,7 @@ Na série original (fonte: Banco Central, SGS&nbsp;24363), calculada por média 
 
 ```{r grafico-ibcbr}
 #| fig-cap: "IBC-Br com ajuste sazonal, nível do índice, últimos 48 meses. Fonte: Banco Central, SGS 24364."
+#| fig-alt: "Gráfico de linha: nível do IBC-Br com ajuste sazonal nos últimos 48 meses. A variação do mês está no texto acima."
 g <- grafico_ibcbr(ler_serie_boletim("output/dados/ibcbr_sa.csv"))
 if (!is.null(g)) print(g) else cat("Gráfico indisponível nesta semana.")
 ```
