@@ -22,6 +22,13 @@ Confere também no _quarto.yml:
    trata o trecho entre dois $ como fórmula e o HTML publica
    "R/US" no lugar de "R$/US$".
 
+Confere nos chunks de gráfico do boletim.qmd:
+10. Os quatro estão lá (meta contínua, câmbio, Selic e IBC-Br),
+    cada um com `#| fig-cap` e `#| fig-alt` preenchidos. O
+    `fig-alt` descreve o gráfico para o leitor de tela e não
+    traz valor que mude de uma semana para a outra. Se faltar,
+    escreva na sugestão a linha `#| fig-alt` pronta para colar.
+
 Parecer em logs/revisao.md:
 - "ok" se tudo correto
 - OU lista numerada (trecho + motivo + sugestão)
