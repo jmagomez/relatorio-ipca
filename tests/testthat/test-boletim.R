@@ -240,3 +240,17 @@ test_that("o corpo do e-mail preserva a unidade R$/US$", {
   # risco de virar delimitador de fórmula matemática.
   expect_true(grepl("R$/US$", html, fixed = TRUE))
 })
+
+test_that("a data de referência sai em dd/mm/aaaa, não em ISO", {
+  source(file.path(rprojroot_raiz(), "R", "corpo_email.R"))
+  html <- montar_corpo(
+    "2026-09-28",
+    dir_dados = file.path(rprojroot_raiz(), "output", "dados")
+  )
+  expect_true(grepl("28/09/2026", html, fixed = TRUE))
+  expect_false(grepl("2026-09-28", html, fixed = TRUE))
+
+  # Texto fora do padrão sai como veio: nunca uma data inventada.
+  expect_equal(rotulo_data_ref("28/09/2026"), "28/09/2026")
+  expect_equal(rotulo_data_ref("a < b"), "a &lt; b")
+})

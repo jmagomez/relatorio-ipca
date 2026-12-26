@@ -121,6 +121,13 @@ fmt_data_br <- function(x, dia = FALSE) {
   format(as.Date(x), if (dia) "%d/%m/%Y" else "%m/%Y")
 }
 
+# A data de referência chega como texto livre do disparo manual do workflow.
+# Fora de "AAAA-MM-DD" o texto sai como veio, em vez de virar uma data errada.
+rotulo_data_ref <- function(x) {
+  d <- as.Date(as.character(x), format = "%Y-%m-%d")
+  if (length(d) != 1 || is.na(d)) esc_html(x) else format(d, "%d/%m/%Y")
+}
+
 
 # ── Leitura do resumo ────────────────────────────────────────────
 
@@ -232,7 +239,7 @@ montar_corpo <- function(data_ref = as.character(Sys.Date()),
     '<div style="max-width:660px;margin:0 auto;">',
     '<h1 style="margin:0 0 4px;font-size:21px;color:#282f6b;">Boletim Macro Semanal</h1>',
     '<p style="margin:0 0 18px;color:#6b7280;font-size:13px;">',
-    "Data de refer&#234;ncia: ", esc_html(data_ref), "</p>",
+    "Data de refer&#234;ncia: ", rotulo_data_ref(data_ref), "</p>",
     if (!is.null(abertura)) {
       paste0(
         '<p style="margin:0 0 18px;padding:12px 14px;background:#f3f4f6;',
