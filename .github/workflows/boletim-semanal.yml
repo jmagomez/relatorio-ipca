@@ -84,8 +84,9 @@ jobs:
       - name: Gera boletim
         env:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          DATA_REF: ${{ inputs.data_ref }}
         run: |
-          claude -p "/gerar-boletim ${{ inputs.data_ref }}" \
+          claude -p "/gerar-boletim $DATA_REF" \
             --dangerously-skip-permissions
 
       # O publicador já faz git add + git commit; aqui apenas publicamos.
@@ -185,13 +186,13 @@ jobs:
           password: ${{ secrets.MAIL_PASSWORD }}
           from: Boletim Macro <${{ secrets.MAIL_USERNAME }}>
           to: jmagomez@gmail.com
-          subject: "Boletim Macro Semanal — ${{ job.status }} (run ${{ github.run_number }})"
+          subject: "Boletim Macro Semanal — ${{ job.status == 'success' && 'concluído' || job.status == 'cancelled' && 'cancelado' || 'FALHOU' }} (execução ${{ github.run_number }})"
           body: |
             Execução do workflow Boletim Macro Semanal.
 
-            Status: ${{ job.status }}
+            Status: ${{ job.status == 'success' && 'concluído' || job.status == 'cancelled' && 'cancelado' || 'FALHOU' }}
             Data/ref: ${{ inputs.data_ref || 'automática (hoje)' }}
-            Boletim novo publicado: ${{ steps.push.outputs.publicado || 'não chegou ao push' }}
+            Boletim novo publicado: ${{ steps.push.outputs.publicado == 'true' && 'sim' || steps.push.outputs.publicado == 'false' && 'não' || 'não chegou ao push' }}
             Disparo: ${{ github.event_name }}
             Motivo: ${{ steps.motivo.outputs.texto || '-' }}
             Log completo: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
