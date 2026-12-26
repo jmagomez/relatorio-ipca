@@ -1,0 +1,4 @@
+# GitHub Pages (Jekyll): a página publicada é o README. Sem isto ela sai com
+# lang="en-US", e o leitor de tela lê português com pronúncia inglesa.
+lang: pt-BR
+description: Boletim semanal de inflação, juros, câmbio e atividade, com dados do IBGE e do Banco Central.
