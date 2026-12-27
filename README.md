@@ -3,10 +3,14 @@
 Dois produtos de conjuntura macroeconômica brasileira, construídos sobre a
 mesma camada de coleta e tratamento em R.
 
+**Página pública:** <https://jmagomez.github.io/relatorio-ipca/> — os números da
+última coleta (`index.html`, que lê `output/dados/resumo.csv`) e o link para o
+boletim da semana.
+
 | Produto | Arquivo | Periodicidade | Entrega |
 |---|---|---|---|
 | **Relatório IPCA** | `relatorio_ipca.qmd` | mensal | HTML autocontido, publicado no Posit Connect Cloud |
-| **Boletim Macro Semanal** | `boletim.qmd` | segunda-feira, 07h BRT | e-mail com o HTML anexo |
+| **Boletim Macro Semanal** | `boletim.qmd` | segunda-feira, 07h BRT | e-mail com o HTML anexo e [página](https://jmagomez.github.io/relatorio-ipca/boletim.html) |
 
 Até a v2 o README documentava apenas o primeiro e o `CLAUDE.MD` apenas o
 segundo — quem chegava ao repositório via um deles não sabia da existência do
