@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>Boletim Macro Semanal — inflação, câmbio, juros e atividade</title>
+<meta name="description" content="Boletim semanal de inflação, juros, câmbio e atividade, com dados do IBGE e do Banco Central.">
+<style>
+:root{--bg:#f4f6f8;--card:#fff;--fg:#15191f;--muted:#4b5563;--line:#d5dbe3;--accent:#1d4ed8;--on:#fff}
+@media (prefers-color-scheme:dark){:root{--bg:#0b0f16;--card:#141a24;--fg:#e6eaf0;--muted:#a3afbd;--line:#273140;--accent:#7aa7ff;--on:#0b0f16}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:960px;margin:0 auto;padding:32px 16px 48px;display:flex;flex-direction:column;gap:20px}
+h1{margin:0;font-size:1.75rem;letter-spacing:-.01em;text-wrap:balance}
+p{margin:0}
+.sub,footer{color:var(--muted)}
+.cards{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));margin:0;padding:0;list-style:none}
+.cards li{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px}
+.cards h3{margin:0;font-size:.85rem;font-weight:600;color:var(--muted)}
+.cards .v{font-size:1.6rem;font-weight:700;font-variant-numeric:tabular-nums;margin:2px 0}
+.cards .d{font-size:.88rem;color:var(--muted)}
+.btn{align-self:flex-start;display:inline-block;padding:12px 18px;border-radius:8px;background:var(--accent);color:var(--on);font-weight:600;text-decoration:none}
+a{color:var(--accent)}
+.btn:focus-visible,a:focus-visible{outline:3px solid var(--fg);outline-offset:2px}
+footer{font-size:.88rem;display:flex;flex-direction:column;gap:6px}
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>Boletim Macro Semanal</h1>
+    <p class="sub">Inflação, câmbio, juros e atividade no Brasil, toda segunda-feira, com dados do Banco Central e do IBGE.</p>
+  </header>
+  <a class="btn" href="boletim.html">Abrir o boletim mais recente</a>
+  <section aria-labelledby="t">
+    <h2 id="t" style="font-size:1.1rem;margin:0 0 10px">Última coleta</h2>
+    <ul class="cards" id="cards"></ul>
+    <p class="sub" id="aviso" role="status">Carregando os números…</p>
+  </section>
+  <footer>
+    <p>Fontes: Banco Central do Brasil (SGS) e IBGE. Meta contínua de inflação: 3,00%, com tolerância de 1,5 p.p. para cima e para baixo, sobre o IPCA em 12 meses.</p>
+    <p><a href="https://github.com/jmagomez/relatorio-ipca#readme">Metodologia e código</a> · Conteúdo informativo, sem recomendação de investimento.</p>
+  </footer>
+</main>
+<script>
+// Os cartões leem output/dados/resumo.csv, o mesmo arquivo que alimenta o boletim: nenhum número é escrito à mão aqui.
+const n2 = v => v.toLocaleString('pt-BR', {minimumFractionDigits: 2, maximumFractionDigits: 2});
+const sinal = v => (v > 0 ? '+' : '') + n2(v);
+const dia = iso => iso.split('-').reverse().join('/');
+const mes = iso => iso.slice(5, 7) + '/' + iso.slice(0, 4);
+const CARTOES = {
+  'IPCA': r => ['IPCA em 12 meses', n2(r.var_12m) + '%', `${n2(r.var_mes)}% em ${mes(r.data_ref)} · ${n2(r.var_ano)}% no ano`],
+  'Cambio R$/US$': r => ['Câmbio (R$/US$)', 'R$ ' + n2(r.valor_atual), `${sinal(r.var_mes)}% no mês · ${sinal(r.var_12m)}% em 12 meses · ${dia(r.data_ref)}`],
+  'Selic meta': r => ['Selic meta', n2(r.valor_atual) + '% a.a.', `${sinal(r.var_12m)} p.p. em 12 meses · ${dia(r.data_ref)}`],
+  'IBC-Br': r => ['Atividade (IBC-Br) em 12 meses', sinal(r.var_12m) + '%', `${sinal(r.var_mes)}% no mês, com ajuste sazonal · ${mes(r.data_ref)}`],
+};
+function linhas(csv) {
+  const [cab, ...resto] = csv.trim().split(/\r?\n/).map(l => l.split(','));
+  return resto.map(c => Object.fromEntries(cab.map((k, i) => [k, ['indicador', 'unidade', 'data_ref'].includes(k) ? c[i] : parseFloat(c[i])])));
+}
+fetch('output/dados/resumo.csv', {cache: 'no-cache'})
+  .then(r => r.ok ? r.text() : Promise.reject(new Error('HTTP ' + r.status)))
+  .then(t => {
+    const ul = document.getElementById('cards');
+    for (const r of linhas(t)) {
+      if (!CARTOES[r.indicador]) continue;
+      const textos = CARTOES[r.indicador](r);
+      if (textos.some(x => /NaN|undefined/.test(x))) continue; // série indisponível: fica só no boletim, que explica
+      const li = document.createElement('li');
+      ['h3', 'p', 'p'].forEach((tag, i) => {
+        const el = document.createElement(tag);
+        el.textContent = textos[i];
+        el.className = ['', 'v', 'd'][i];
+        li.append(el);
+      });
+      ul.append(li);
+    }
+    document.getElementById('aviso').textContent = ul.children.length ? '' : 'Números indisponíveis agora. O boletim completo está no botão acima.';
+  })
+  .catch(() => { document.getElementById('aviso').textContent = 'Números indisponíveis agora. O boletim completo está no botão acima.'; });
+</script>
+</body>
+</html>
