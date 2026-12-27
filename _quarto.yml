@@ -16,6 +16,12 @@ format:
     theme:
       light: cosmo
       dark: darkly
+    # A legenda de figura do tema sai em cinza com contraste 4,34:1, abaixo do
+    # mínimo de 4,5:1 (WCAG AA). `inherit` usa a cor do texto e serve ao tema
+    # claro e ao escuro. Fica aqui, e não no boletim.qmd, pelo motivo acima.
+    include-in-header:
+      - text: |
+          <style>figure figcaption { color: inherit !important; }</style>
     toc: true
     toc-title: "Sumário"
     toc-depth: 3
