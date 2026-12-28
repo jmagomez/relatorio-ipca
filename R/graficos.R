@@ -29,6 +29,14 @@ rotulo_mes <- function(datas) {
   )
 }
 
+#' Rótulos de eixo com vírgula decimal
+#'
+#' `scales::number_format()` escreve "12.5%" por padrão, ao lado de um texto que
+#' diz "4,82%".
+rotulo_num <- function(casas = 1, sufixo = "") {
+  function(x) ifelse(is.na(x), NA_character_, paste0(fmt_br(x, casas), sufixo))
+}
+
 .tema_ipca <- function() {
   theme_minimal(base_size = 11) +
     theme(
@@ -67,7 +75,7 @@ grafico_ipca_mensal <- function(df) {
     ) +
     geom_text(
       aes(
-        label = format(round(ipca_mm, 2), nsmall = 2),
+        label = fmt_br(ipca_mm, 2),
         vjust = ifelse(ipca_mm >= 0, -0.4, 1.4)
       ),
       size  = 2.8,
@@ -79,7 +87,7 @@ grafico_ipca_mensal <- function(df) {
     ) +
     scale_x_date(labels = rotulo_mes, date_breaks = "2 months") +
     scale_y_continuous(
-      labels = scales::number_format(accuracy = 0.01)
+      labels = rotulo_num(2)
     ) +
     coord_cartesian(ylim = c(y_min - margem, y_max + margem)) +
     labs(
@@ -112,7 +120,7 @@ grafico_ipca_12m <- function(df, df_meta) {
     dplyr::filter(!is.na(acum_12m), !is.na(meta_inflacao))
 
   ultimo <- dplyr::slice_tail(df_plot, n = 1)
-  rotulo <- sprintf("%.2f%%", ultimo$acum_12m)
+  rotulo <- paste0(fmt_br(ultimo$acum_12m, 2), "%")
 
   ggplot(df_plot, aes(x = data)) +
     geom_ribbon(
@@ -147,7 +155,7 @@ grafico_ipca_12m <- function(df, df_meta) {
     ) +
     scale_x_date(date_labels = "%Y", date_breaks = "1 year") +
     scale_y_continuous(
-      labels = scales::number_format(accuracy = 0.1, suffix = "%")
+      labels = rotulo_num(1, "%")
     ) +
     labs(
       title    = "IPCA acumulado em 12 meses",
@@ -237,7 +245,7 @@ grafico_contribuicoes <- function(df) {
     ) +
     geom_text(
       aes(
-        label = sprintf("%+.2f p.p.", contribuicao),
+        label = paste0(ifelse(contribuicao >= 0, "+", ""), fmt_br(contribuicao, 2), " p.p."),
         hjust = ifelse(contribuicao >= 0, -0.1, 1.1)
       ),
       size  = 3,
@@ -250,7 +258,7 @@ grafico_contribuicoes <- function(df) {
     ) +
     scale_x_continuous(
       expand = expansion(mult = c(0.18, 0.22)),
-      labels = scales::number_format(accuracy = 0.01, suffix = " p.p.")
+      labels = rotulo_num(2, " p.p.")
     ) +
     labs(
       title    = "Contribuição dos grupos ao IPCA",
@@ -399,7 +407,7 @@ grafico_ritmo <- function(df, meta = 3, banda = 1.5, anos = 6) {
       "Trimestre anualizado" = .cor_secundaria
     )) +
     scale_x_date(date_labels = "%Y", date_breaks = "1 year") +
-    scale_y_continuous(labels = scales::number_format(accuracy = 0.1, suffix = "%")) +
+    scale_y_continuous(labels = rotulo_num(1, "%")) +
     labs(
       title = "Ritmo da inflação",
       subtitle = paste0(
@@ -448,7 +456,7 @@ grafico_nucleo <- function(df, meses = 36) {
       "Núcleo — média aparada entre grupos" = .cor_secundaria
     )) +
     scale_x_date(labels = rotulo_mes, date_breaks = "4 months") +
-    scale_y_continuous(labels = scales::number_format(accuracy = 0.01, suffix = "%")) +
+    scale_y_continuous(labels = rotulo_num(2, "%")) +
     labs(
       title = "IPCA cheio e núcleo",
       subtitle = paste0(
@@ -496,7 +504,7 @@ grafico_difusao <- function(df, meses = 36) {
     ) +
     scale_x_date(labels = rotulo_mes, date_breaks = "4 months") +
     scale_y_continuous(
-      limits = c(0, 100), labels = scales::number_format(accuracy = 1, suffix = "%")
+      limits = c(0, 100), labels = rotulo_num(0, "%")
     ) +
     labs(
       title = "Difusão da inflação",
@@ -562,7 +570,7 @@ grafico_nucleos_oficiais <- function(df_oficiais, df_ipca, meses = 36) {
     scale_linewidth_manual(values = c("TRUE" = 1.2, "FALSE" = 0.7), guide = "none") +
     scale_color_manual(values = paleta) +
     scale_x_date(labels = rotulo_mes, date_breaks = "4 months") +
-    scale_y_continuous(labels = scales::number_format(accuracy = 0.01, suffix = "%")) +
+    scale_y_continuous(labels = rotulo_num(2, "%")) +
     guides(color = guide_legend(nrow = 2)) +
     labs(
       title = "Núcleos oficiais do Banco Central e o IPCA cheio",
