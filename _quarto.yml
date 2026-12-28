@@ -10,15 +10,16 @@ format:
     # projeto usa notação matemática, então a extensão fica desligada e o
     # cifrão passa a ser sempre literal.
     #
-    # Esta linha é a garantia da unidade R$/US$: o boletim.qmd é reescrito do
-    # zero pelo agente redator toda semana, mas o _quarto.yml não. NÃO REMOVA.
+    # Vale para o relatorio_ipca.qmd. O boletim.qmd fica fora de `render:` e o
+    # Quarto o trata como documento avulso: nada deste arquivo chega até ele. O
+    # YAML do boletim repete o que precisa (ver .claude/agents/redator.md).
     from: markdown-tex_math_dollars
     theme:
       light: cosmo
       dark: darkly
     # A legenda de figura do tema sai em cinza com contraste 4,34:1, abaixo do
     # mínimo de 4,5:1 (WCAG AA). `inherit` usa a cor do texto e serve ao tema
-    # claro e ao escuro. Fica aqui, e não no boletim.qmd, pelo motivo acima.
+    # claro e ao escuro.
     include-in-header:
       - text: |
           <style>figure figcaption { color: inherit !important; }</style>

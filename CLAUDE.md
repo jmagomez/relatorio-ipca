@@ -102,13 +102,16 @@ foram corrigidas.
 ## Unidade do câmbio: R$/US$
 
 O Pandoc lê o trecho entre dois `$` como fórmula matemática, e por isso
-`R$/US$` era publicado como "R/US". O `_quarto.yml` desliga a extensão
-(`from: markdown-tex_math_dollars`), então o cifrão é sempre literal e o
-`boletim.qmd` pode escrever `R$/US$` direto.
+`R$/US$` era publicado como "R/US". `from: markdown-tex_math_dollars` desliga a
+extensão e o cifrão fica sempre literal.
 
-Essa linha é a única proteção que sobrevive à regeneração semanal do
-`boletim.qmd` pelo redator — **não remova, e não redeclare `from:`** no YAML do
-`boletim.qmd`.
+**O `_quarto.yml` não alcança o `boletim.qmd`.** Ele está fora de
+`project: render:`, e o Quarto o renderiza como documento avulso. Até 28/12/2026
+este arquivo dizia o contrário; a edição de 21/12 mostra o engano: figuras de
+7 x 5 polegadas e "Índice" em vez das de 9 x 4,2 e do "Sumário" configurados lá.
+Tudo que o boletim precisa vai no YAML dele, cujo modelo está em
+`.claude/agents/redator.md`, ou em `R/graficos_boletim.R`. O CI renderiza o
+boletim e confere as duas coisas.
 
 A proteção vale para o corpo do texto, **não para dentro de uma opção de
 chunk**: num `#| fig-cap` o cifrão sem escape volta a ser delimitador de
@@ -151,7 +154,7 @@ e nunca desenhada.
 
 As funções moram em `R/graficos_boletim.R`, **não no `boletim.qmd`**. O `.qmd`
 é reescrito do zero toda segunda pelo agente redator: gráfico escrito lá
-dentro dura uma semana. É a mesma razão do aviso sobre o `_quarto.yml`.
+dentro dura uma semana.
 
 ### Meta contínua no boletim
 
@@ -198,8 +201,9 @@ mesmo arquivo ia anexado, e o Gmail trunca corpo acima de ~102 KB.
 `R/corpo_email.R` monta um corpo próprio de ~4,6 KB: tabela com estilo inline,
 **sem `<svg>`, sem `<script>`, sem CSS externo, sem base64**. Gmail e Outlook
 removem SVG inline — gráfico posto no corpo do e-mail simplesmente não
-apareceria. Os gráficos ficam no `boletim.html` anexado e na versão do Connect
-Cloud, que abrem em navegador.
+apareceria. Os gráficos ficam no `boletim.html` anexado e na página do GitHub
+Pages, que abrem em navegador. O link do e-mail ia para o Connect Cloud, que
+hospeda o relatório mensal, e não o boletim.
 
 Medido no envio real: o e-mail completo caiu de **4,38 MB para 3,03 MB**. O
 corpo caiu de ~1,82 MB (truncado pelo Gmail) para 4,6 KB; o anexo subiu 22%,
@@ -214,7 +218,7 @@ de `R$/US$` virar fórmula matemática.
 
 | arquivo | o que faz | quando roda | escreve no repo |
 |---|---|---|---|
-| `ci.yml` | render do Quarto | push, pull request | não (`contents: read`) |
+| `ci.yml` | render do relatório e do boletim | push, pull request | não (`contents: read`) |
 | `boletim-semanal.yml` | gera o boletim e envia o e-mail com o HTML anexo | `0 10 * * 1` (07h BRT de segunda); manual | **sim** |
 | `sincronizar-convencoes.yml` | traz o `CONVENCOES-COMUNS.md` canônico | `17 8 * * 1`; manual | **sim** (via PR) |
 

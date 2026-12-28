@@ -16,11 +16,12 @@ Confere em boletim.qmd:
 7. Estilo (vícios do CLAUDE.md)
 8. Tom descritivo, sem previsão
 
-Confere também no _quarto.yml:
-9. A linha `from: markdown-tex_math_dollars` continua lá, e o
-   YAML do boletim.qmd não redeclara `from:`. Sem isso o Pandoc
-   trata o trecho entre dois $ como fórmula e o HTML publica
-   "R/US" no lugar de "R$/US$".
+Confere no YAML do boletim.qmd:
+9. É o bloco de .claude/agents/redator.md, com a data em
+   dd/mm/aaaa. Em especial, `from: markdown-tex_math_dollars`
+   (sem ele o HTML publica "R/US" no lugar de "R$/US$") e o
+   `include-in-header` da legenda. O _quarto.yml não alcança
+   este arquivo.
 
 Confere nos chunks de gráfico do boletim.qmd:
 10. Os quatro estão lá (meta contínua, câmbio, Selic e IBC-Br),
