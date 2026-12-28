@@ -5,7 +5,7 @@ name: CI (Quarto render)
 
 on:
   push:
-    branches: [main, fix/boletim-legivel]
+    branches: [main]
     paths-ignore:
       - "output/**"
       - "logs/**"
@@ -76,14 +76,3 @@ jobs:
           confere "o contraste da legenda" 'figcaption { color: inherit'
           confere "o tamanho de figura do boletim" 'width="499"'
           exit $falta
-
-      - name: TEMP figuras no log
-        if: always()
-        run: |
-          python3 - <<'PY'
-          import re
-          h=open('boletim.html').read()
-          print(re.findall(r'<img[^>]*?(class="[^"]*"[^>]*)>',h)[:4])
-          for i,m in enumerate(re.findall(r'src="data:image/png;base64,([^"]+)"',h)):
-              for k in range(0,len(m),4000): print(f'FIG{i}:{k//4000}:'+m[k:k+4000])
-          PY
