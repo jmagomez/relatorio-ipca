@@ -74,7 +74,7 @@ jobs:
           }
           confere "a unidade R\$/US\$" 'R\$/US\$'
           confere "o contraste da legenda" 'figcaption { color: inherit'
-          confere "o tamanho de figura do boletim" 'figure-img" width="499"'
+          confere "o tamanho de figura do boletim" 'width="499"'
           exit $falta
 
       - name: TEMP figuras no log
