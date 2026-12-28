@@ -73,7 +73,7 @@ if (isTRUE(getOption("knitr.in.progress"))) {
 #'
 #' O ggplot não quebra texto: o subtítulo da meta contínua saía cortado em
 #' "6 consecutivos caracterizam", sem o "descumprimento".
-quebra_subtitulo <- function(..., largura = 62) {
+quebra_subtitulo <- function(..., largura = 70) {
   paste(strwrap(paste0(...), width = largura), collapse = "\n")
 }
 
