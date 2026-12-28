@@ -1,13 +1,18 @@
 ---
 title: "Boletim Macro Semanal"
-subtitle: "Data de referência: 2026-12-21"
+subtitle: "Data de referência: 21/12/2026"
 format:
   html:
+    from: markdown-tex_math_dollars
     theme: cosmo
     toc: true
+    toc-title: "Sumário"
     toc-depth: 2
     number-sections: false
     embed-resources: true
+    include-in-header:
+      - text: |
+          <style>figure figcaption { color: inherit !important; }</style>
 lang: pt
 ---
 
@@ -17,10 +22,9 @@ knitr::opts_chunk$set(echo = FALSE, warning = FALSE, message = FALSE)
 # Data de referência deste boletim
 data_ref_boletim <- "2026-12-21"
 
-# Unidade do câmbio: R$/US$. O _quarto.yml desliga tex_math_dollars, mas o
-# boletim fica fora de `project: render:`; por segurança o cifrão é escrito
-# com barra (R\$/US\$) no texto e nas células, e sempre assim em #| fig-cap.
-# NÃO redeclare `from:` neste YAML e NÃO edite o _quarto.yml.
+# Unidade do câmbio: R$/US$. O `from:` do YAML acima desliga a leitura de $
+# como fórmula; o _quarto.yml não alcança este arquivo. Em #| fig-cap o cifrão
+# é escrito com barra (R\$/US\$).
 
 # Nunca imprimir "NA" no HTML: valor ausente vira a mensagem-padrão.
 fmt <- function(x, digits = 2, prefix = "", suffix = "") {

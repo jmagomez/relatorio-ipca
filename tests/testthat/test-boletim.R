@@ -151,6 +151,59 @@ test_that("o gráfico da Selic usa geom_step", {
 })
 
 
+# ── Leitura dos gráficos ────────────────────────────────────────────
+#
+# Na edição de 21/12/2026 o subtítulo da meta contínua terminava em
+# "6 consecutivos caracterizam", cortado na borda, e os eixos traziam "12.5%".
+
+graficos_de_teste <- function() {
+  dias <- data.frame(
+    data = seq(as.Date("2025-01-01"), by = "day", length.out = 400),
+    valor = rep(c(12.25, 13.25, 14.25, 15.00), each = 100)
+  )
+  meses <- data.frame(
+    data = seq(as.Date("2023-01-01"), by = "month", length.out = 40),
+    valor = seq(100, 110, length.out = 40)
+  )
+  list(
+    meta = grafico_meta_continua(
+      avaliar_meta_continua(serie_meta_sintetica(), META_CENTRO, META_BANDA)
+    ),
+    selic = grafico_selic(dias),
+    cambio = grafico_cambio(dias),
+    ibcbr = grafico_ibcbr(meses)
+  )
+}
+
+test_that("o subtítulo de cada gráfico cabe na largura da figura", {
+  arquivo <- tempfile(fileext = ".pdf")
+  grDevices::pdf(arquivo, width = LARGURA_FIGURA, height = ALTURA_FIGURA)
+  on.exit({
+    grDevices::dev.off()
+    unlink(arquivo)
+  })
+  for (p in graficos_de_teste()) {
+    linhas <- strsplit(p$labels$subtitle, "\n", fixed = TRUE)[[1]]
+    larguras <- vapply(linhas, function(l) {
+      grid::convertWidth(
+        grid::grobWidth(grid::textGrob(l, gp = grid::gpar(fontsize = 9.5))),
+        "inches", valueOnly = TRUE
+      )
+    }, numeric(1))
+    expect_lt(max(larguras), LARGURA_FIGURA - 0.2)
+  }
+})
+
+test_that("os rótulos de eixo usam vírgula decimal", {
+  expect_equal(rotulo_num(1, "%")(c(12.5, NA)), c("12,5%", NA))
+  expect_equal(rotulo_num(2)(-0.1), "-0,10")
+  for (p in graficos_de_teste()) {
+    eixo <- ggplot2::ggplot_build(p)$layout$panel_params[[1]]$y$get_labels()
+    expect_false(any(grepl("[0-9]\\.[0-9]", eixo)))
+  }
+})
+
+
 # ── Falha por série, nunca global ───────────────────────────────────
 #
 # Regra do projeto: uma fonte fora do ar vira "indicador indisponível nesta
@@ -239,6 +292,8 @@ test_that("o corpo do e-mail preserva a unidade R$/US$", {
   # O HTML é escrito direto, sem passar pelo Pandoc — o cifrão não corre o
   # risco de virar delimitador de fórmula matemática.
   expect_true(grepl("R$/US$", html, fixed = TRUE))
+  # O link do e-mail abre o boletim, não o relatório mensal.
+  expect_true(grepl("relatorio-ipca/boletim.html", html, fixed = TRUE))
 })
 
 test_that("a data de referência sai em dd/mm/aaaa, não em ISO", {

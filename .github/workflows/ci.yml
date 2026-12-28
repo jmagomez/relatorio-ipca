@@ -62,3 +62,17 @@ jobs:
           if grep -q "indisponível" relatorio_ipca.html; then
             echo "::warning::O relatório renderizou com ao menos um indicador indisponível."
           fi
+
+      # O boletim é o que chega por e-mail e ficava fora do CI: `quarto render`
+      # só cobre `project: render:`. Usa os dados versionados em output/dados.
+      - name: Render do boletim
+        run: |
+          quarto render boletim.qmd
+          falta=0
+          confere() {
+            grep -q -- "$2" boletim.html || { echo "::error::boletim.html sem $1"; falta=1; }
+          }
+          confere "a unidade R\$/US\$" 'R\$/US\$'
+          confere "o contraste da legenda" 'figcaption { color: inherit'
+          confere "o tamanho de figura do boletim" 'width="499"'
+          exit $falta

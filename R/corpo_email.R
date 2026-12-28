@@ -19,7 +19,7 @@
 #
 #   * tabela com estilo inline, sem CSS externo, sem JS, sem fonte embutida;
 #   * NENHUM `<svg>` — Gmail e Outlook removem SVG inline. Os gráficos moram
-#     no `boletim.html` anexado e na versão do Connect Cloud, que abrem em
+#     no `boletim.html` anexado e na página do GitHub Pages, que abrem em
 #     navegador de verdade;
 #   * o HTML é escrito direto, sem passar pelo Pandoc, o que elimina de vez o
 #     risco do `R$/US$` virar fórmula matemática.
@@ -75,10 +75,8 @@ source(file.path(.dir_script, "tratamento.R"))
 source(file.path(.dir_script, "graficos.R"))
 source(file.path(.dir_script, "graficos_boletim.R"))
 
-URL_CONNECT <- paste0(
-  "https://connect.posit.cloud/jmagomez/content/",
-  "019f5da4-43ea-2bed-6bbd-90e3f7aaca72"
-)
+# O mesmo boletim.html do anexo, publicado pelo GitHub Pages a cada commit.
+URL_BOLETIM <- "https://jmagomez.github.io/relatorio-ipca/boletim.html"
 
 #: Limite prático do Gmail antes de truncar o corpo da mensagem.
 LIMITE_GMAIL_BYTES <- 102400L
@@ -264,7 +262,7 @@ montar_corpo <- function(data_ref = as.character(Sys.Date()),
     "(SGS&#160;24364) e interanual pela original (SGS&#160;24363), ",
     "por m&#233;dia de per&#237;odo.</p>",
     '<p style="margin:16px 0 0;font-size:14px;">',
-    '<a href="', URL_CONNECT, '" style="color:#282f6b;">',
+    '<a href="', URL_BOLETIM, '" style="color:#282f6b;">',
     "Abrir a vers&#227;o completa, com os gr&#225;ficos</a>",
     '<span style="color:#6b7280;"> &#183; o boletim tamb&#233;m vai anexado a este e-mail.</span></p>',
     '<p style="margin:20px 0 0;font-size:12px;color:#9ca3af;border-top:1px solid #e5e7eb;padding-top:12px;">',

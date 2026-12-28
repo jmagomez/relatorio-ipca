@@ -5,8 +5,34 @@ tools: Read, Write, Edit
 model: sonnet
 ---
 
-Estrutura fixa: YAML cosmo + setup com fmt() + seções
+Estrutura fixa: YAML abaixo + setup com fmt() + seções
 Quadro / Inflação / Câmbio e juros / Atividade.
+
+YAML: copie exatamente este bloco e troque só a data, em
+dd/mm/aaaa. O _quarto.yml NÃO alcança o boletim.qmd: sem o
+`from:`, "R$/US$" é publicado como "R/US"; sem o
+`include-in-header`, a legenda dos gráficos sai clara demais.
+
+    ---
+    title: "Boletim Macro Semanal"
+    subtitle: "Data de referência: dd/mm/aaaa"
+    format:
+      html:
+        from: markdown-tex_math_dollars
+        theme: cosmo
+        toc: true
+        toc-title: "Sumário"
+        toc-depth: 2
+        number-sections: false
+        embed-resources: true
+        include-in-header:
+          - text: |
+              <style>figure figcaption { color: inherit !important; }</style>
+    lang: pt
+    ---
+
+Não defina fig-width nem fig-height, nem no YAML nem nos chunks:
+R/graficos_boletim.R já define o tamanho.
 
 fmt(x) devolve "indicador indisponível nesta semana"
 quando x é NA — nunca imprima NA no HTML.
@@ -16,12 +42,9 @@ Selic em p.p. (não pontos-base). IPCA em %.
 
 CÂMBIO: a unidade é R$/US$, com os dois cifrões, tanto no
 texto quanto na célula do quadro. Valores levam prefixo "R$ ".
-Pode escrever o cifrão direto — o _quarto.yml desliga a
-interpretação de $ como fórmula (from: markdown-tex_math_dollars).
-Escrever \$ também funciona, se preferir. O que você NÃO pode
-fazer é editar o _quarto.yml nem redeclarar `from:` no YAML do
-boletim.qmd: sem aquela linha, "R$/US$" volta a ser publicado
-como "R/US".
+Pode escrever o cifrão direto — o `from:` do YAML desliga a
+interpretação de $ como fórmula. Escrever \$ também funciona.
+Não edite o _quarto.yml.
 
 Atividade: cita IBC-Br SA (var_mes) E original (var_12m),
 identificando a fonte de cada número.
@@ -55,7 +78,7 @@ semana para a outra. Sem ele, os quatro gráficos saíam sem descrição.
     Atividade       grafico_ibcbr(ler_serie_boletim("output/dados/ibcbr_sa.csv"))
 
 NO `fig-cap` DO CÂMBIO, escreva `R\$/US\$` com barra invertida.
-A proteção do `_quarto.yml` vale para o corpo do texto, não para
+A proteção do `from:` vale para o corpo do texto, não para
 dentro da opção de chunk: ali o cifrão sem escape vira delimitador
 de fórmula. O revisor já teve de corrigir essa legenda uma vez.
 
@@ -63,7 +86,7 @@ As funções devolvem NULL quando a série falta — envolva cada
 chamada em `if (!is.null(g)) print(g)` para manter a regra de
 falha por série. Não reimplemente nenhum gráfico no .qmd: este
 arquivo é reescrito do zero toda semana e o que estiver aqui
-dentro se perde. É a mesma razão do aviso sobre o _quarto.yml.
+dentro se perde.
 
 META CONTÍNUA: na seção Inflação, o acumulado em 12 meses NÃO
 pode sair como número solto — e você NÃO escreve essa frase.

@@ -55,6 +55,40 @@ suppressMessages({
 })
 
 
+# ── Tamanho das figuras ─────────────────────────────────────────
+#
+# O `_quarto.yml` NÃO alcança o boletim: `quarto render boletim.qmd` trata um
+# arquivo fora de `project: render:` como documento avulso, e as figuras saíam no
+# padrão do Quarto, 7 x 5 polegadas. Num celular de 360 px isso deixava a letra
+# dos eixos com 5 px. Com 5,2 polegadas ela fica perto de 8 px no celular e de 13
+# no computador. Definido aqui porque o `.qmd` é reescrito toda segunda.
+LARGURA_FIGURA <- 5.2
+ALTURA_FIGURA <- 3.9
+
+if (isTRUE(getOption("knitr.in.progress"))) {
+  knitr::opts_chunk$set(fig.width = LARGURA_FIGURA, fig.height = ALTURA_FIGURA)
+}
+
+#' Quebra o subtítulo em linhas que cabem na figura
+#'
+#' O ggplot não quebra texto: o subtítulo da meta contínua saía cortado em
+#' "6 consecutivos caracterizam", sem o "descumprimento".
+quebra_subtitulo <- function(..., largura = 70) {
+  paste(strwrap(paste0(...), width = largura), collapse = "\n")
+}
+
+.tema_boletim <- function() {
+  .tema_ipca() +
+    theme(
+      text          = element_text(size = 12),
+      axis.text     = element_text(size = 10),
+      plot.title    = element_text(size = 14),
+      plot.subtitle = element_text(size = 9.5),
+      plot.title.position = "plot"
+    )
+}
+
+
 # ── Regime de metas ─────────────────────────────────────────────
 #
 # A meta CONTÍNUA vigora desde janeiro de 2025: centro de 3,00% com tolerância
@@ -280,23 +314,23 @@ grafico_meta_continua <- function(df_meta, anos = 6) {
         "text",
         x = INICIO_META_CONTINUA, y = max(df_plot$acum_12m, na.rm = TRUE),
         label = " meta contínua",
-        hjust = 0, vjust = 1, size = 2.9, color = .cor_cinza
+        hjust = 0, vjust = 1, size = 3.4, color = .cor_cinza
       )
   }
 
   p +
     scale_x_date(date_labels = "%Y", date_breaks = "1 year") +
-    scale_y_continuous(labels = scales::number_format(accuracy = 0.1, suffix = "%")) +
+    scale_y_continuous(labels = rotulo_num(1, "%")) +
     labs(
       title = "IPCA em 12 meses e a banda da meta contínua",
-      subtitle = paste0(
+      subtitle = quebra_subtitulo(
         "Faixa: ", fmt_br(META_CENTRO, 2), "% ± ", fmt_br(META_BANDA, 1),
         " p.p., válida desde jan/2025. Pontos marcam os meses fora da banda; ",
         MESES_PARA_DESCUMPRIMENTO, " consecutivos caracterizam descumprimento."
       ),
       x = NULL, y = NULL
     ) +
-    .tema_ipca()
+    .tema_boletim()
 }
 
 
@@ -323,16 +357,16 @@ grafico_selic <- function(df, anos = 2) {
   ggplot(df_plot, aes(x = data, y = valor)) +
     geom_step(color = .cor_primaria, linewidth = 0.9) +
     scale_x_date(labels = rotulo_mes, date_breaks = "4 months") +
-    scale_y_continuous(labels = scales::number_format(accuracy = 0.25, suffix = "%")) +
+    scale_y_continuous(labels = rotulo_num(2, "%")) +
     labs(
       title = "Meta da taxa Selic",
-      subtitle = paste0(
+      subtitle = quebra_subtitulo(
         "Em % ao ano. Degraus, não reta: a meta é constante entre reuniões ",
         "do Copom. Variações reportadas em p.p."
       ),
       x = NULL, y = NULL
     ) +
-    .tema_ipca()
+    .tema_boletim()
 }
 
 
@@ -357,10 +391,10 @@ grafico_cambio <- function(df, anos = 2) {
     scale_y_continuous(labels = function(x) paste0("R$ ", fmt_br(x, 2))) +
     labs(
       title = "Câmbio R$/US$",
-      subtitle = "Cotação de fechamento (venda). Alta = depreciação do Real.",
+      subtitle = quebra_subtitulo("Cotação de fechamento (venda). Alta = depreciação do Real."),
       x = NULL, y = NULL
     ) +
-    .tema_ipca()
+    .tema_boletim()
 }
 
 
@@ -393,13 +427,13 @@ grafico_ibcbr <- function(df, meses = 48) {
     scale_y_continuous(labels = function(x) fmt_br(x, 1)) +
     labs(
       title = "IBC-Br com ajuste sazonal",
-      subtitle = paste0(
+      subtitle = quebra_subtitulo(
         "Nível do índice, série dessazonalizada (SGS 24364) — ",
         "a única em que a comparação de margem tem sentido."
       ),
       x = NULL, y = NULL
     ) +
-    .tema_ipca()
+    .tema_boletim()
 }
 
 
