@@ -5,7 +5,7 @@ name: CI (Quarto render)
 
 on:
   push:
-    branches: [main]
+    branches: [main, fix/boletim-legivel]
     paths-ignore:
       - "output/**"
       - "logs/**"
@@ -62,3 +62,28 @@ jobs:
           if grep -q "indisponível" relatorio_ipca.html; then
             echo "::warning::O relatório renderizou com ao menos um indicador indisponível."
           fi
+
+      # O boletim é o que chega por e-mail e ficava fora do CI: `quarto render`
+      # só cobre `project: render:`. Usa os dados versionados em output/dados.
+      - name: Render do boletim
+        run: |
+          quarto render boletim.qmd
+          falta=0
+          confere() {
+            grep -q -- "$2" boletim.html || { echo "::error::boletim.html sem $1"; falta=1; }
+          }
+          confere "a unidade R\$/US\$" 'R\$/US\$'
+          confere "o contraste da legenda" 'figcaption { color: inherit'
+          confere "o tamanho de figura do boletim" 'figure-img" width="499"'
+          exit $falta
+
+      - name: TEMP figuras no log
+        if: always()
+        run: |
+          python3 - <<'PY'
+          import re
+          h=open('boletim.html').read()
+          print(re.findall(r'<img[^>]*?(class="[^"]*"[^>]*)>',h)[:4])
+          for i,m in enumerate(re.findall(r'src="data:image/png;base64,([^"]+)"',h)):
+              for k in range(0,len(m),4000): print(f'FIG{i}:{k//4000}:'+m[k:k+4000])
+          PY
