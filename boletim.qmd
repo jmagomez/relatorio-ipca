@@ -1,6 +1,6 @@
 ---
 title: "Boletim Macro Semanal"
-subtitle: "Data de referência: 21/12/2026"
+subtitle: "Data de referência: 28/12/2026"
 format:
   html:
     from: markdown-tex_math_dollars
@@ -20,7 +20,7 @@ lang: pt
 knitr::opts_chunk$set(echo = FALSE, warning = FALSE, message = FALSE)
 
 # Data de referência deste boletim
-data_ref_boletim <- "2026-12-21"
+data_ref_boletim <- "2026-12-28"
 
 # Unidade do câmbio: R$/US$. O `from:` do YAML acima desliga a leitura de $
 # como fórmula; o _quarto.yml não alcança este arquivo. Em #| fig-cap o cifrão
@@ -139,7 +139,7 @@ A meta de inflação é contínua desde janeiro de 2025: centro de `r fmt(META_C
 
 ```{r grafico-meta}
 #| fig-cap: "IPCA acumulado em 12 meses e banda da meta contínua, válida desde jan/2025. Fonte: IBGE, via SGS 433."
-#| fig-alt: "Gráfico de linha: IPCA acumulado em 12 meses, mês a mês, com faixa sombreada entre o piso e o teto da meta contínua. O último valor está no texto acima."
+#| fig-alt: "Gráfico de linha: IPCA acumulado em 12 meses, mês a mês, nos últimos seis anos, com faixa sombreada entre o piso e o teto da meta contínua a partir de janeiro de 2025. O último valor está no texto acima."
 g <- grafico_meta_continua(df_meta)
 if (!is.null(g)) print(g) else cat("Gráfico indisponível nesta semana.")
 ```
