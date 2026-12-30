@@ -96,7 +96,12 @@ jobs:
         id: push
         run: |
           if [ "$(git rev-parse HEAD)" != "$(git rev-parse origin/${GITHUB_REF_NAME} 2>/dev/null || echo none)" ]; then
-            git push
+            # Um merge na main durante a geração recusa o push; sem isto, a edição se perdia.
+            for tentativa in 1 2 3; do
+              git push && break
+              [ "$tentativa" = 3 ] && exit 1
+              git pull --rebase --autostash origin "${GITHUB_REF_NAME}" || git rebase --abort || true
+            done
             echo "publicado=true" >> "$GITHUB_OUTPUT"
             echo "commit_msg=$(git log -1 --pretty=%s)" >> "$GITHUB_OUTPUT"
             echo "commit_sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
