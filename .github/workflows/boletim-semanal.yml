@@ -160,10 +160,15 @@ jobs:
           DATA_REF: ${{ inputs.data_ref }}
         run: Rscript R/corpo_email.R "$DATA_REF" corpo-email.html
 
+      # Duas tentativas: a edição já foi publicada pelo push, e um 4.x.x do
+      # Gmail (erro transitório) custaria o e-mail da semana. A segunda não tem
+      # continue-on-error: se ela também falhar, o job fica vermelho.
       - name: Envia boletim por e-mail
+        id: email
+        continue-on-error: true
         if: success() && steps.push.outputs.publicado == 'true'
-        uses: dawidd6/action-send-mail@v24
-        with:
+        uses: dawidd6/action-send-mail@v25
+        with: &boletim_da_semana
           server_address: smtp.gmail.com
           server_port: 465
           secure: true
@@ -175,9 +180,19 @@ jobs:
           html_body: file://corpo-email.html
           attachments: boletim.html
 
+      - name: Espera antes da 2ª tentativa de e-mail
+        if: steps.email.outcome == 'failure'
+        run: sleep 60
+
+      - name: Envia boletim por e-mail (2ª tentativa)
+        id: email_2
+        if: steps.email.outcome == 'failure'
+        uses: dawidd6/action-send-mail@v25
+        with: *boletim_da_semana
+
       - name: Envia report por e-mail
         if: always()   # envia tanto em sucesso quanto em falha
-        uses: dawidd6/action-send-mail@v24
+        uses: dawidd6/action-send-mail@v25
         with:
           server_address: smtp.gmail.com
           server_port: 465
@@ -193,6 +208,7 @@ jobs:
             Status: ${{ job.status == 'success' && 'concluído' || job.status == 'cancelled' && 'cancelado' || 'FALHOU' }}
             Data/ref: ${{ inputs.data_ref || 'automática (hoje)' }}
             Boletim novo publicado: ${{ steps.push.outputs.publicado == 'true' && 'sim' || steps.push.outputs.publicado == 'false' && 'não' || 'não chegou ao push' }}
+            Boletim por e-mail: ${{ (steps.email.outcome == 'success' || steps.email_2.outcome == 'success') && 'enviado' || steps.email.outcome == 'failure' && 'recusado nas duas tentativas' || 'não havia o que enviar' }}
             Disparo: ${{ github.event_name }}
             Motivo: ${{ steps.motivo.outputs.texto || '-' }}
             Log completo: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
