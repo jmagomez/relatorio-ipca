@@ -172,7 +172,7 @@ jobs:
         id: email
         continue-on-error: true
         if: success() && steps.push.outputs.publicado == 'true'
-        uses: dawidd6/action-send-mail@v25
+        uses: dawidd6/action-send-mail@23dcd4cda5c371c0d0ce1dc09d65d627bf91018d # v25
         with: &boletim_da_semana
           server_address: smtp.gmail.com
           server_port: 465
@@ -192,12 +192,12 @@ jobs:
       - name: Envia boletim por e-mail (2ª tentativa)
         id: email_2
         if: steps.email.outcome == 'failure'
-        uses: dawidd6/action-send-mail@v25
+        uses: dawidd6/action-send-mail@23dcd4cda5c371c0d0ce1dc09d65d627bf91018d # v25
         with: *boletim_da_semana
 
       - name: Envia report por e-mail
         if: always()   # envia tanto em sucesso quanto em falha
-        uses: dawidd6/action-send-mail@v25
+        uses: dawidd6/action-send-mail@23dcd4cda5c371c0d0ce1dc09d65d627bf91018d # v25
         with:
           server_address: smtp.gmail.com
           server_port: 465
