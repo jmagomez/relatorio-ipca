@@ -125,7 +125,9 @@ preparar_contribuicoes <- function(df_grupos) {
 #' A série 13521 do BCB fornece a meta em base anual. Esta função junta os
 #' dados com o calendário mensal do IPCA pelo ano, de modo que cada mês
 #' receba a meta vigente no seu ano calendário. Meses de anos sem meta
-#' cadastrada recebem NA.
+#' cadastrada recebem NA, salvo de 2025 em diante: sob a meta contínua a meta
+#' vale até o CMN mudá-la, e um ano que a série ainda não traz herda a última.
+#' Sem isso o gráfico de 12 meses descartava os meses novos na virada do ano.
 #'
 #' Quando a série 13521 retorna múltiplos registros para o mesmo ano
 #' (revisões intra-anuais), é mantido o valor mais recente.
@@ -141,6 +143,15 @@ preparar_meta_mensal <- function(df_ipca, df_meta) {
     dplyr::mutate(ano = lubridate::year(data)) |>
     dplyr::group_by(ano) |>
     dplyr::summarise(meta_inflacao = dplyr::last(meta_inflacao), .groups = "drop")
+
+  ano_final <- max(lubridate::year(df_ipca$data))
+  ultimo <- utils::tail(meta_por_ano, 1)
+  if (nrow(ultimo) == 1L && ultimo$ano >= 2025 && ano_final > ultimo$ano) {
+    meta_por_ano <- dplyr::bind_rows(
+      meta_por_ano,
+      data.frame(ano = seq(ultimo$ano + 1, ano_final), meta_inflacao = ultimo$meta_inflacao)
+    )
+  }
 
   df_ipca |>
     dplyr::mutate(ano = lubridate::year(data)) |>

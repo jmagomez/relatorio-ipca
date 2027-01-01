@@ -300,3 +300,15 @@ test_that("validar_e_limpar rejeita série toda NA", {
   bruto <- data.frame(date = as.Date("2026-01-01"), `433` = NA_real_, check.names = FALSE)
   expect_null(validar_e_limpar(bruto, 433L))
 })
+
+
+test_that("meta contínua segue valendo no ano que a série ainda não traz", {
+  ipca <- data.frame(data = as.Date(c("2026-12-01", "2027-01-01")), ipca_mm = c(0.3, 0.4))
+  meta <- data.frame(data = as.Date(c("2025-01-01", "2026-01-01")), meta_inflacao = c(3, 3))
+  expect_equal(preparar_meta_mensal(ipca, meta)$meta_inflacao, c(3, 3))
+
+  # Antes de 2025 a meta era do ano: ano sem meta cadastrada continua NA.
+  ipca <- data.frame(data = as.Date("2024-01-01"), ipca_mm = 0.4)
+  meta <- data.frame(data = as.Date("2023-01-01"), meta_inflacao = 3.25)
+  expect_true(is.na(preparar_meta_mensal(ipca, meta)$meta_inflacao))
+})
