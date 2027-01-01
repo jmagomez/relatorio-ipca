@@ -352,7 +352,11 @@ renderizar <- function(p, altura = 4.2, largura = 9) {
 }
 
 #' Formata número no padrão brasileiro para uso em tooltip
+#'
+#' O que arredonda a zero sai sem sinal: `formatC(-0.001)` escreve "-0.00", uma
+#' queda que o próprio número desmente.
 fmt_br <- function(x, casas = 2) {
+  x[!is.na(x) & round(x, casas) == 0] <- 0
   formatC(x, format = "f", digits = casas, decimal.mark = ",", big.mark = ".")
 }
 
